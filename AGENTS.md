@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Shop data (cars, parts, shared stock, sales, expenses) lives in Lovable Cloud tables; sales go through the `record_sale` DB function so stock decrements atomically on the single shared part row.
+- App has no login yet; tables use open RLS policies. Add auth before exposing publicly.
+- Uploaded car images are stored as resized data URLs in `cars.image_url` (public buckets are blocked in this workspace); seed cars map to bundled images in src/lib/data.ts.

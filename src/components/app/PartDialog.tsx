@@ -1,0 +1,79 @@
+import { useState } from "react";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { supabase } from "@/integrations/supabase/client";
+import { carsQuery, CATEGORIES, type Part } from "@/lib/data";
+
+export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | undefined; defaultCarId?: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const { data: cars = [] } = useQuery(carsQuery);
+  const [f, setF] = useState({
+    part_name: part?.part_name ?? "", part_number: part?.part_number ?? "", category: part?.category ?? "محرك",
+    stock_quantity: part?.stock_quantity ?? 1, wholesale_price: part?.wholesale_price ?? 0, min_stock_alert: part?.min_stock_alert ?? 2,
+  });
+  const [carIds, setCarIds] = useState<string[]>(part?.carIds ?? (defaultCarId ? [defaultCarId] : []));
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f, v: string | number) => setF({ ...f, [k]: v });
+
+  const save = async () => {
+    if (!f.part_name || !f.part_number || carIds.length === 0) return void toast.error("أكمل الاسم والرقم واختر سيارة واحدة على الأقل");
+    setBusy(true);
+    let id = part?.id;
+    if (id) {
+      const { error } = await supabase.from("parts").update(f).eq("id", id);
+      if (error) { setBusy(false); return void toast.error(error.message); }
+      await supabase.from("car_parts_compatibility").delete().eq("part_id", id);
+    } else {
+      const { data, error } = await supabase.from("parts").insert(f).select("id").single();
+      if (error) { setBusy(false); return void toast.error(error.message); }
+      id = data.id;
+    }
+    const { error } = await supabase.from("car_parts_compatibility").insert(carIds.map((car_id) => ({ car_id, part_id: id! })));
+    setBusy(false);
+    if (error) return void toast.error(error.message);
+    await qc.invalidateQueries();
+    toast.success("تم الحفظ");
+    onClose();
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent dir="rtl" className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{part ? "تعديل قطعة" : "إضافة قطعة جديدة"}</DialogTitle></DialogHeader>
+        <div className="grid gap-3">
+          <div><Label>اسم القطعة</Label><Input value={f.part_name} onChange={(e) => set("part_name", e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>رقم القطعة</Label><Input dir="ltr" value={f.part_number} onChange={(e) => set("part_number", e.target.value)} /></div>
+            <div><Label>التصنيف</Label>
+              <select className="h-9 w-full rounded-md border bg-background px-2" value={f.category} onChange={(e) => set("category", e.target.value)}>
+                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div><Label>الكمية</Label><Input type="number" value={f.stock_quantity} onChange={(e) => set("stock_quantity", Number(e.target.value))} /></div>
+            <div><Label>سعر الجملة</Label><Input type="number" value={f.wholesale_price} onChange={(e) => set("wholesale_price", Number(e.target.value))} /></div>
+            <div><Label>حد التنبيه</Label><Input type="number" value={f.min_stock_alert} onChange={(e) => set("min_stock_alert", Number(e.target.value))} /></div>
+          </div>
+          <div>
+            <Label>السيارات المتوافقة (يمكن اختيار أكثر من سيارة)</Label>
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border p-3">
+              {cars.map((c) => (
+                <label key={c.id} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={carIds.includes(c.id)} onCheckedChange={(v) => setCarIds(v ? [...carIds, c.id] : carIds.filter((x) => x !== c.id))} />
+                  {c.name}
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+        <DialogFooter><Button disabled={busy} onClick={save} className="w-full">حفظ</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
