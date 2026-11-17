@@ -154,12 +154,21 @@ function ChartCard({ title, data }: { title: string; data: { name: string; qty: 
     <div className="rounded-xl border bg-card p-4">
       <h2 className="mb-3 font-bold">{title}</h2>
       {data.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">لا بيانات</p> : (
-        <div className="h-64" dir="ltr">
+        <div className="h-72" dir="ltr">
           <ResponsiveContainer>
-            <BarChart data={data}>
+            <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-15} height={50} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 10 }}
+                interval={0}
+                angle={-30}
+                textAnchor="end"
+                height={70}
+                tickMargin={8}
+                tickFormatter={(v: string) => (v.length > 18 ? v.slice(0, 17) + "…" : v)}
+              />
+              <YAxis tick={{ fontSize: 11 }} width={48} />
               <Tooltip formatter={(v: number, n) => (n === "profit" ? [fmt(v), "الربح"] : [v, "الكمية"])} />
               <Bar dataKey="profit" fill="var(--color-chart-1)" radius={[6, 6, 0, 0]} />
               <Bar dataKey="qty" fill="var(--color-chart-2)" radius={[6, 6, 0, 0]} />
