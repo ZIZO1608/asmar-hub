@@ -6,6 +6,13 @@ import defender from "@/assets/cars/defender.jpg";
 import evoque from "@/assets/cars/evoque.jpg";
 import fpace from "@/assets/cars/fpace.jpg";
 import xf from "@/assets/cars/xf.jpg";
+import velar from "@/assets/cars/velar.jpg";
+import freelander2 from "@/assets/cars/freelander2.jpg";
+import discovery3 from "@/assets/cars/discovery3.jpg";
+import discovery4 from "@/assets/cars/discovery4.jpg";
+import discovery5 from "@/assets/cars/discovery5.jpg";
+import discoverysport from "@/assets/cars/discoverysport.jpg";
+import jaguar from "@/assets/cars/jaguar.jpg";
 
 const SEED_IMAGES: Record<string, string> = {
   "00000000-0000-0000-0000-000000000001": vogue,
@@ -14,9 +21,16 @@ const SEED_IMAGES: Record<string, string> = {
   "00000000-0000-0000-0000-000000000004": evoque,
   "00000000-0000-0000-0000-000000000005": fpace,
   "00000000-0000-0000-0000-000000000006": xf,
+  "00000000-0000-0000-0000-000000000011": velar,
+  "00000000-0000-0000-0000-000000000012": freelander2,
+  "00000000-0000-0000-0000-000000000013": discovery3,
+  "00000000-0000-0000-0000-000000000014": discovery4,
+  "00000000-0000-0000-0000-000000000015": discovery5,
+  "00000000-0000-0000-0000-000000000016": discoverysport,
+  "00000000-0000-0000-0000-000000000017": jaguar,
 };
 
-export type Car = { id: string; name: string; brand: string; model_years: string | null; image: string | null };
+export type Car = { id: string; name: string; name_ar: string | null; brand: string; model_years: string | null; image: string | null };
 export type Part = {
   id: string; part_name: string; part_number: string; category: string;
   stock_quantity: number; wholesale_price: number; min_stock_alert: number; carIds: string[];
@@ -33,7 +47,7 @@ export const carsQuery = queryOptions({
   queryKey: ["cars"],
   queryFn: async (): Promise<Car[]> => {
     const rows = check(await supabase.from("cars").select("*").order("created_at"));
-    return rows.map((c) => ({ id: c.id, name: c.name, brand: c.brand, model_years: c.model_years, image: c.image_url || SEED_IMAGES[c.id] || null }));
+    return rows.map((c) => ({ id: c.id, name: c.name, name_ar: c.name_ar, brand: c.brand, model_years: c.model_years, image: c.image_url || SEED_IMAGES[c.id] || null }));
   },
 });
 

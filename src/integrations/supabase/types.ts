@@ -52,6 +52,7 @@ export type Database = {
           image_url: string | null
           model_years: string | null
           name: string
+          name_ar: string | null
         }
         Insert: {
           brand: string
@@ -60,6 +61,7 @@ export type Database = {
           image_url?: string | null
           model_years?: string | null
           name: string
+          name_ar?: string | null
         }
         Update: {
           brand?: string
@@ -68,6 +70,7 @@ export type Database = {
           image_url?: string | null
           model_years?: string | null
           name?: string
+          name_ar?: string | null
         }
         Relationships: []
       }

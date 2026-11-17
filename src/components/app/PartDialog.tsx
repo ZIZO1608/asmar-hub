@@ -18,6 +18,9 @@ export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | unde
   });
   const [carIds, setCarIds] = useState<string[]>(part?.carIds ?? (defaultCarId ? [defaultCarId] : []));
   const [busy, setBusy] = useState(false);
+  const [cq, setCq] = useState("");
+  const addBrand = (b: string) => setCarIds([...new Set([...carIds, ...cars.filter((c) => c.brand === b).map((c) => c.id)])]);
+  const shown = cars.filter((c) => !cq || `${c.name} ${c.name_ar ?? ""}`.toLowerCase().includes(cq.toLowerCase()));
   const set = (k: keyof typeof f, v: string | number) => setF({ ...f, [k]: v });
 
   const save = async () => {
@@ -62,11 +65,18 @@ export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | unde
           </div>
           <div>
             <Label>السيارات المتوافقة (يمكن اختيار أكثر من سيارة)</Label>
-            <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border p-3">
-              {cars.map((c) => (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Input className="h-8 flex-1" placeholder="بحث عن سيارة..." value={cq} onChange={(e) => setCq(e.target.value)} />
+              <Button type="button" size="sm" variant="outline" onClick={() => addBrand("Land Rover")}>كل Land Rover</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => addBrand("Jaguar")}>كل Jaguar</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setCarIds([])}>مسح</Button>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">تم اختيار {carIds.length} سيارة — المخزون واحد مشترك بينها</p>
+            <div className="mt-2 grid max-h-56 grid-cols-1 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
+              {shown.map((c) => (
                 <label key={c.id} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={carIds.includes(c.id)} onCheckedChange={(v) => setCarIds(v ? [...carIds, c.id] : carIds.filter((x) => x !== c.id))} />
-                  {c.name}
+                  <span>{c.name_ar ?? c.name} <span dir="ltr" className="text-xs text-muted-foreground">{c.name_ar ? c.name : ""}</span></span>
                 </label>
               ))}
             </div>

@@ -8,6 +8,13 @@
       "when": 1794925719050,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794928500748,
+      "tag": "0001_cars_name_ar",
+      "breakpoints": true
     }
   ]
 }

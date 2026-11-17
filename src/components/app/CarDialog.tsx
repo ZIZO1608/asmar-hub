@@ -11,6 +11,7 @@ import { fileToDataUrl } from "@/lib/data";
 export function CarDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
+  const [nameAr, setNameAr] = useState("");
   const [brand, setBrand] = useState("Land Rover");
   const [years, setYears] = useState("");
   const [image, setImage] = useState<string | null>(null);
@@ -19,7 +20,7 @@ export function CarDialog({ onClose }: { onClose: () => void }) {
   const save = async () => {
     if (!name) return void toast.error("أدخل اسم الموديل");
     setBusy(true);
-    const { error } = await supabase.from("cars").insert({ name, brand, model_years: years || null, image_url: image });
+    const { error } = await supabase.from("cars").insert({ name, name_ar: nameAr || null, brand, model_years: years || null, image_url: image });
     setBusy(false);
     if (error) return void toast.error(error.message);
     await qc.invalidateQueries({ queryKey: ["cars"] });
@@ -33,6 +34,7 @@ export function CarDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader><DialogTitle>إضافة موديل سيارة</DialogTitle></DialogHeader>
         <div className="grid gap-3">
           <div><Label>اسم الموديل</Label><Input dir="ltr" placeholder="Range Rover Velar" value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div><Label>الاسم بالعربي</Label><Input placeholder="رانج روفر فيلار" value={nameAr} onChange={(e) => setNameAr(e.target.value)} /></div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>الماركة</Label>
               <select className="h-9 w-full rounded-md border bg-background px-2" value={brand} onChange={(e) => setBrand(e.target.value)}>
