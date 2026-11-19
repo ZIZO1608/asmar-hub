@@ -67,8 +67,7 @@ export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | unde
             <Label>السيارات المتوافقة (يمكن اختيار أكثر من سيارة)</Label>
             <div className="mt-2 flex flex-wrap gap-2">
               <Input className="h-8 flex-1" placeholder="بحث عن سيارة..." value={cq} onChange={(e) => setCq(e.target.value)} />
-              <Button type="button" size="sm" variant="outline" onClick={() => addBrand("Land Rover")}>كل Land Rover</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => addBrand("Jaguar")}>كل Jaguar</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => addBrand("Land Rover")}>كل السيارات</Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setCarIds([])}>مسح</Button>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">تم اختيار {carIds.length} سيارة — المخزون واحد مشترك بينها</p>

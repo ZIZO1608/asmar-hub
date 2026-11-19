@@ -14,9 +14,6 @@ import { carsQuery, partsQuery, stockLevel, fileToDataUrl } from "@/lib/data";
 import { fmt } from "@/lib/finance";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (s: Record<string, unknown>): { brand?: "Land Rover" | "Jaguar" | undefined } => ({
-    brand: s["brand"] === "Land Rover" || s["brand"] === "Jaguar" ? s["brand"] : undefined,
-  }),
   head: () => ({
     meta: [
       { title: "كتالوج السيارات | Asmar Rover & Jaguar Parts" },
@@ -29,7 +26,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { brand } = Route.useSearch();
   const { data: cars = [], isLoading } = useQuery(carsQuery);
   const { data: parts = [] } = useQuery(partsQuery);
   const [q, setQ] = useState("");
@@ -44,7 +40,7 @@ function Index() {
     toast.success("تم تحديث الصورة");
   };
 
-  const shownCars = cars.filter((c) => (!brand || c.brand === brand) && (!term || `${c.name} ${c.name_ar ?? ""}`.toLowerCase().includes(term)));
+  const shownCars = cars.filter((c) => !term || `${c.name} ${c.name_ar ?? ""}`.toLowerCase().includes(term));
   const foundParts = term ? parts.filter((p) => p.part_name.toLowerCase().includes(term) || p.part_number.toLowerCase().includes(term)) : [];
   const carName = (id: string) => cars.find((c) => c.id === id)?.name ?? "";
 
@@ -58,13 +54,6 @@ function Index() {
             <Input className="h-10 pr-9" placeholder="ابحث عن سيارة أو اسم/رقم قطعة..." value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div className="flex gap-2">
-            {(["الكل", "Land Rover", "Jaguar"] as const).map((b) => {
-              const v = b === "الكل" ? undefined : b;
-              return (
-                <Link key={b} to="/" search={{ brand: v }}
-                  className={`rounded-full border px-4 py-2 text-sm ${brand === v ? "bg-primary text-primary-foreground" : "bg-card"}`}>{b}</Link>
-              );
-            })}
             <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" />سيارة</Button>
           </div>
         </div>

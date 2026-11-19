@@ -33,7 +33,7 @@ function CarPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
-      <Link to="/" search={{ brand: undefined }} className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+      <Link to="/" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
         <ArrowRight className="h-4 w-4" />العودة للكتالوج
       </Link>
       <div className="mb-6 flex flex-col items-center gap-4 rounded-2xl bg-hero p-5 text-primary-foreground md:flex-row">

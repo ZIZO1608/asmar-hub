@@ -35,7 +35,10 @@ function ReportsPage() {
   const { data: cars = [] } = useQuery(carsQuery);
   const { data: parts = [] } = useQuery(partsQuery);
 
-  const r = useMemo(() => monthlyReport(sales as SaleRow[], expenses.map((e) => ({ ...e, amount: Number(e.amount) })), year, month), [sales, expenses, year, month]);
+  const shopCarIds = useMemo(() => new Set(cars.map((c) => c.id)), [cars]);
+  const shopSales = useMemo(() => sales.filter((s) => !s.car_id || shopCarIds.has(s.car_id)), [sales, shopCarIds]);
+
+  const r = useMemo(() => monthlyReport(shopSales as SaleRow[], expenses.map((e) => ({ ...e, amount: Number(e.amount) })), year, month), [shopSales, expenses, year, month]);
 
   const group = (key: "part_id" | "car_id", label: (id: string) => string) => {
     const m = new Map<string, { name: string; qty: number; profit: number }>();

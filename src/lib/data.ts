@@ -4,31 +4,28 @@ import vogue from "@/assets/cars/vogue.jpg";
 import sport from "@/assets/cars/sport.jpg";
 import defender from "@/assets/cars/defender.jpg";
 import evoque from "@/assets/cars/evoque.jpg";
-import fpace from "@/assets/cars/fpace.jpg";
-import xf from "@/assets/cars/xf.jpg";
 import velar from "@/assets/cars/velar.jpg";
 import freelander2 from "@/assets/cars/freelander2.jpg";
 import discovery3 from "@/assets/cars/discovery3.jpg";
 import discovery4 from "@/assets/cars/discovery4.jpg";
 import discovery5 from "@/assets/cars/discovery5.jpg";
 import discoverysport from "@/assets/cars/discoverysport.jpg";
-import jaguar from "@/assets/cars/jaguar.jpg";
 
 const SEED_IMAGES: Record<string, string> = {
   "00000000-0000-0000-0000-000000000001": vogue,
   "00000000-0000-0000-0000-000000000002": sport,
   "00000000-0000-0000-0000-000000000003": defender,
   "00000000-0000-0000-0000-000000000004": evoque,
-  "00000000-0000-0000-0000-000000000005": fpace,
-  "00000000-0000-0000-0000-000000000006": xf,
   "00000000-0000-0000-0000-000000000011": velar,
   "00000000-0000-0000-0000-000000000012": freelander2,
   "00000000-0000-0000-0000-000000000013": discovery3,
   "00000000-0000-0000-0000-000000000014": discovery4,
   "00000000-0000-0000-0000-000000000015": discovery5,
   "00000000-0000-0000-0000-000000000016": discoverysport,
-  "00000000-0000-0000-0000-000000000017": jaguar,
 };
+
+/** Only this marque is shown in the shop. */
+export const SHOP_BRAND = "Land Rover";
 
 export type Car = { id: string; name: string; name_ar: string | null; brand: string; model_years: string | null; image: string | null };
 export type Part = {
@@ -46,7 +43,7 @@ function check<T>(r: { data: T | null; error: { message: string } | null }): T {
 export const carsQuery = queryOptions({
   queryKey: ["cars"],
   queryFn: async (): Promise<Car[]> => {
-    const rows = check(await supabase.from("cars").select("*").order("created_at"));
+    const rows = check(await supabase.from("cars").select("*").eq("brand", SHOP_BRAND).order("created_at"));
     return rows.map((c) => ({ id: c.id, name: c.name, name_ar: c.name_ar, brand: c.brand, model_years: c.model_years, image: c.image_url || SEED_IMAGES[c.id] || null }));
   },
 });
@@ -54,11 +51,15 @@ export const carsQuery = queryOptions({
 export const partsQuery = queryOptions({
   queryKey: ["parts"],
   queryFn: async (): Promise<Part[]> => {
-    const rows = check(await supabase.from("parts").select("*, car_parts_compatibility(car_id)").order("part_name"));
-    return rows.map((p) => ({
+    const [rows, visible] = await Promise.all([
+      supabase.from("parts").select("*, car_parts_compatibility(car_id)").order("part_name"),
+      supabase.from("cars").select("id").eq("brand", SHOP_BRAND),
+    ]);
+    const allowed = new Set(check(visible).map((c) => c.id));
+    return check(rows).map((p) => ({
       id: p.id, part_name: p.part_name, part_number: p.part_number, category: p.category,
       stock_quantity: p.stock_quantity, wholesale_price: Number(p.wholesale_price), min_stock_alert: p.min_stock_alert,
-      carIds: (p.car_parts_compatibility ?? []).map((x: { car_id: string }) => x.car_id),
+      carIds: (p.car_parts_compatibility ?? []).map((x: { car_id: string }) => x.car_id).filter((id: string) => allowed.has(id)),
     }));
   },
 });
