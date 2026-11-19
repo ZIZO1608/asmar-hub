@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import logoAsset from "@/assets/asmar-logo.png.asset.json";
+import logoAsset from "@/assets/asmar-logo-3d.png.asset.json";
 
 export function ShopLogo({ size = "lg" }: { size?: "sm" | "lg" }) {
   const big = size === "lg";
@@ -7,9 +7,9 @@ export function ShopLogo({ size = "lg" }: { size?: "sm" | "lg" }) {
     <img
       src={logoAsset.url}
       alt="Asmar Rover & Jaguar Parts"
-      width={565}
-      height={221}
-      className={`mx-auto block w-auto ${big ? "h-16 md:h-24" : "h-14"}`}
+      width={772}
+      height={295}
+      className={`mx-auto block w-auto ${big ? "h-20 md:h-28" : "h-14"}`}
     />
   );
 }
