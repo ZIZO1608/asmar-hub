@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Car, Receipt, BarChart3 } from "lucide-react";
-import wordmarkAsset from "@/assets/asmar-wordmark-3d.png.asset.json";
+import { AsmarLogo } from "@/components/app/Brand";
 
 const items = [
   { to: "/", label: "الكتالوج", icon: Car },
@@ -12,8 +12,8 @@ export function Nav() {
   return (
     <nav className="no-print sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
-        <Link to="/" aria-label="Asmar Rover & Jaguar Parts" className="rounded-md bg-primary px-3 py-1.5">
-          <img src={wordmarkAsset.url} alt="Asmar" width={739} height={133} className="h-6 w-auto" />
+        <Link to="/" aria-label="Asmar Rover & Jaguar Parts" className="flex items-center py-1">
+          <AsmarLogo variant="light" className="h-11 w-auto" />
         </Link>
         <div className="flex gap-1">
           {items.map((i) => (

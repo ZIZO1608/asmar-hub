@@ -70,7 +70,13 @@
   --chart-3: oklch(0.78 0.11 85);
   --chart-4: oklch(0.55 0.09 200);
   --chart-5: oklch(0.6 0.12 140);
-  --gradient-hero: linear-gradient(135deg, oklch(0.27 0.05 167), oklch(0.37 0.06 167) 55%, oklch(0.45 0.09 165));
+  --gradient-hero: linear-gradient(135deg, oklch(0.25 0.05 167), oklch(0.36 0.07 165));
+  --logo-light-main: oklch(0.31 0.06 167);
+  --logo-light-accent: oklch(0.7 0.15 163);
+  --logo-light-sub: oklch(0.37 0.02 260);
+  --logo-dark-main: oklch(1 0 0);
+  --logo-dark-accent: oklch(0.78 0.15 163);
+  --logo-dark-sub: oklch(0.92 0.005 260);
   --shadow-elegant: 0 12px 32px -14px color-mix(in oklab, var(--primary) 45%, transparent);
 }
 
@@ -84,6 +90,7 @@
 }
 
 @utility bg-hero { background-image: var(--gradient-hero); }
+@utility bg-mesh { background-image: linear-gradient(color-mix(in oklab, white 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, white 3%, transparent) 1px, transparent 1px), var(--gradient-hero); background-size: 28px 28px, 28px 28px, auto; }
 @utility shadow-elegant { box-shadow: var(--shadow-elegant); }
 @utility font-display { font-family: var(--font-display); }
 

@@ -47,8 +47,8 @@ function Index() {
   return (
     <div>
       <HeroBanner />
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center">
+      <main className="mx-auto max-w-6xl px-4 pb-8">
+        <div className="relative z-10 -mt-8 mb-8 rounded-2xl border bg-card p-3 shadow-elegant flex flex-col gap-3 md:flex-row md:items-center">
           <div className="relative flex-1">
             <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input className="h-10 pr-9" placeholder="ابحث عن سيارة أو اسم/رقم قطعة..." value={q} onChange={(e) => setQ(e.target.value)} />
