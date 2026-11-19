@@ -30,7 +30,7 @@ export const SHOP_BRAND = "Land Rover";
 export type Car = { id: string; name: string; name_ar: string | null; brand: string; model_years: string | null; image: string | null };
 export type Part = {
   id: string; part_name: string; part_number: string; category: string;
-  stock_quantity: number; wholesale_price: number; min_stock_alert: number; carIds: string[];
+  stock_quantity: number; wholesale_price: number; min_stock_alert: number; carIds: string[]; rangeIds: string[];
 };
 
 export const CATEGORIES = ["محرك", "دوزان", "كهرباء", "فلاتر", "فرامل", "بودي", "تكييف", "أخرى"];
@@ -52,7 +52,7 @@ export const partsQuery = queryOptions({
   queryKey: ["parts"],
   queryFn: async (): Promise<Part[]> => {
     const [rows, visible] = await Promise.all([
-      supabase.from("parts").select("*, car_parts_compatibility(car_id)").order("part_name"),
+      supabase.from("parts").select("*, car_parts_compatibility(car_id), part_year_ranges(year_range_id)").order("part_name"),
       supabase.from("cars").select("id").eq("brand", SHOP_BRAND),
     ]);
     const allowed = new Set(check(visible).map((c) => c.id));
@@ -60,9 +60,20 @@ export const partsQuery = queryOptions({
       id: p.id, part_name: p.part_name, part_number: p.part_number, category: p.category,
       stock_quantity: p.stock_quantity, wholesale_price: Number(p.wholesale_price), min_stock_alert: p.min_stock_alert,
       carIds: (p.car_parts_compatibility ?? []).map((x: { car_id: string }) => x.car_id).filter((id: string) => allowed.has(id)),
+      rangeIds: (p.part_year_ranges ?? []).map((x: { year_range_id: string }) => x.year_range_id),
     }));
   },
 });
+
+export type YearRange = { id: string; car_id: string; start_year: number; end_year: number; label: string | null };
+
+export const yearRangesQuery = queryOptions({
+  queryKey: ["year_ranges"],
+  queryFn: async (): Promise<YearRange[]> => check(await supabase.from("car_year_ranges").select("id, car_id, start_year, end_year, label").order("start_year")),
+});
+
+export const rangeText = (r: Pick<YearRange, "start_year" | "end_year">) => `${r.start_year} - ${r.end_year}`;
+export const isValidYearRange = (start: number, end: number) => Number.isInteger(start) && Number.isInteger(end) && start > 1900 && end >= start;
 
 export const salesQuery = queryOptions({
   queryKey: ["sales"],

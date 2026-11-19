@@ -15,6 +15,13 @@
       "when": 1794928500748,
       "tag": "0001_cars_name_ar",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795107019784,
+      "tag": "0002_car_year_ranges",
+      "breakpoints": true
     }
   ]
 }

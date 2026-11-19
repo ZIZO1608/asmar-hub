@@ -44,6 +44,41 @@ export type Database = {
           },
         ]
       }
+      car_year_ranges: {
+        Row: {
+          car_id: string
+          created_at: string
+          end_year: number
+          id: string
+          label: string | null
+          start_year: number
+        }
+        Insert: {
+          car_id: string
+          created_at?: string
+          end_year: number
+          id?: string
+          label?: string | null
+          start_year: number
+        }
+        Update: {
+          car_id?: string
+          created_at?: string
+          end_year?: number
+          id?: string
+          label?: string | null
+          start_year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_year_ranges_car_id_fkey"
+            columns: ["car_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cars: {
         Row: {
           brand: string
@@ -100,6 +135,36 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      part_year_ranges: {
+        Row: {
+          part_id: string
+          year_range_id: string
+        }
+        Insert: {
+          part_id: string
+          year_range_id: string
+        }
+        Update: {
+          part_id?: string
+          year_range_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "part_year_ranges_part_id_fkey"
+            columns: ["part_id"]
+            isOneToOne: false
+            referencedRelation: "parts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "part_year_ranges_year_range_id_fkey"
+            columns: ["year_range_id"]
+            isOneToOne: false
+            referencedRelation: "car_year_ranges"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       parts: {
         Row: {

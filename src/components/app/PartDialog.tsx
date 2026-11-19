@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
-import { carsQuery, CATEGORIES, type Part } from "@/lib/data";
+import { carsQuery, yearRangesQuery, rangeText, CATEGORIES, type Part } from "@/lib/data";
 
-export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | undefined; defaultCarId?: string; onClose: () => void }) {
+export function PartDialog({ part, defaultCarId, defaultRangeId, onClose }: { part?: Part | undefined; defaultCarId?: string; defaultRangeId?: string | undefined; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: cars = [] } = useQuery(carsQuery);
   const [f, setF] = useState({
@@ -17,6 +17,9 @@ export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | unde
     stock_quantity: part?.stock_quantity ?? 1, wholesale_price: part?.wholesale_price ?? 0, min_stock_alert: part?.min_stock_alert ?? 2,
   });
   const [carIds, setCarIds] = useState<string[]>(part?.carIds ?? (defaultCarId ? [defaultCarId] : []));
+  const { data: ranges = [] } = useQuery(yearRangesQuery);
+  const [rangeIds, setRangeIds] = useState<string[]>(part?.rangeIds ?? (defaultRangeId ? [defaultRangeId] : []));
+  const toggleRange = (id: string, on: boolean) => setRangeIds(on ? [...rangeIds, id] : rangeIds.filter((x) => x !== id));
   const [busy, setBusy] = useState(false);
   const [cq, setCq] = useState("");
   const addBrand = (b: string) => setCarIds([...new Set([...carIds, ...cars.filter((c) => c.brand === b).map((c) => c.id)])]);
@@ -31,14 +34,17 @@ export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | unde
       const { error } = await supabase.from("parts").update(f).eq("id", id);
       if (error) { setBusy(false); return void toast.error(error.message); }
       await supabase.from("car_parts_compatibility").delete().eq("part_id", id);
+      await supabase.from("part_year_ranges").delete().eq("part_id", id);
     } else {
       const { data, error } = await supabase.from("parts").insert(f).select("id").single();
       if (error) { setBusy(false); return void toast.error(error.message); }
       id = data.id;
     }
     const { error } = await supabase.from("car_parts_compatibility").insert(carIds.map((car_id) => ({ car_id, part_id: id! })));
+    const keep = rangeIds.filter((r) => carIds.includes(ranges.find((x) => x.id === r)?.car_id ?? ""));
+    const r2 = keep.length ? await supabase.from("part_year_ranges").insert(keep.map((year_range_id) => ({ year_range_id, part_id: id! }))) : { error: null };
     setBusy(false);
-    if (error) return void toast.error(error.message);
+    if (error || r2.error) return void toast.error((error ?? r2.error)!.message);
     await qc.invalidateQueries();
     toast.success("تم الحفظ");
     onClose();
@@ -80,6 +86,26 @@ export function PartDialog({ part, defaultCarId, onClose }: { part?: Part | unde
               ))}
             </div>
           </div>
+          {carIds.some((cid) => ranges.some((r) => r.car_id === cid)) && (
+            <div>
+              <Label>مدى السنوات (اختياري — بدون اختيار = كل السنوات)</Label>
+              <div className="mt-2 grid gap-2 rounded-lg border p-3">
+                {cars.filter((c) => carIds.includes(c.id) && ranges.some((r) => r.car_id === c.id)).map((c) => (
+                  <div key={c.id} className="text-sm">
+                    <p className="mb-1 font-medium">{c.name_ar ?? c.name}</p>
+                    <div className="flex flex-wrap gap-3">
+                      {ranges.filter((r) => r.car_id === c.id).map((r) => (
+                        <label key={r.id} className="flex items-center gap-1.5">
+                          <Checkbox checked={rangeIds.includes(r.id)} onCheckedChange={(v) => toggleRange(r.id, !!v)} />
+                          <span dir="ltr">{rangeText(r)}</span>{r.label && <span className="text-xs text-muted-foreground">({r.label})</span>}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         <DialogFooter><Button disabled={busy} onClick={save} className="w-full">حفظ</Button></DialogFooter>
       </DialogContent>

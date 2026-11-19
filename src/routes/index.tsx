@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { HeroBanner } from "@/components/app/Brand";
 import { CarDialog } from "@/components/app/CarDialog";
-import { carsQuery, partsQuery, stockLevel, fileToDataUrl } from "@/lib/data";
+import { carsQuery, partsQuery, yearRangesQuery, rangeText, stockLevel, fileToDataUrl } from "@/lib/data";
 import { fmt } from "@/lib/finance";
 
 export const Route = createFileRoute("/")({
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data: cars = [], isLoading } = useQuery(carsQuery);
   const { data: parts = [] } = useQuery(partsQuery);
+  const { data: ranges = [] } = useQuery(yearRangesQuery);
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const term = q.trim().toLowerCase();
@@ -69,7 +70,7 @@ function Index() {
                     <span className={stockLevel(p) !== "ok" ? "font-bold text-destructive" : ""}>المتوفر: {p.stock_quantity}</span>
                     <span>{fmt(p.wholesale_price)}</span>
                     {p.carIds.map((id) => (
-                      <Link key={id} to="/cars/$carId" params={{ carId: id }}><Badge variant="secondary">{carName(id)}</Badge></Link>
+                      <Link key={id} to="/cars/$carId" params={{ carId: id }}><Badge variant="secondary">{carName(id)}{ranges.filter((r) => r.car_id === id && p.rangeIds.includes(r.id)).map((r) => <span key={r.id} dir="ltr" className="mr-1 opacity-70">{rangeText(r)}</span>)}</Badge></Link>
                     ))}
                   </div>
                 </div>

@@ -1,12 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowRight, Plus, Pencil, ShoppingCart, Link2 } from "lucide-react";
+import { ArrowRight, Plus, Pencil, ShoppingCart, Link2, Trash2, CalendarRange } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SellDialog } from "@/components/app/SellDialog";
 import { PartDialog } from "@/components/app/PartDialog";
-import { carsQuery, partsQuery, stockLevel, type Part } from "@/lib/data";
+import { YearRangeDialog } from "@/components/app/YearRangeDialog";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { carsQuery, partsQuery, yearRangesQuery, rangeText, stockLevel, type Part, type YearRange } from "@/lib/data";
 import { fmt } from "@/lib/finance";
 
 export const Route = createFileRoute("/cars/$carId")({
@@ -28,7 +32,26 @@ function CarPage() {
   const [selling, setSelling] = useState<Part | null>(null);
   const [editing, setEditing] = useState<Part | "new" | null>(null);
   const car = cars.find((c) => c.id === carId);
-  const list = parts.filter((p) => p.carIds.includes(carId));
+  const { data: allRanges = [] } = useQuery(yearRangesQuery);
+  const ranges = allRanges.filter((r) => r.car_id === carId);
+  const rangeIdsHere = new Set(ranges.map((r) => r.id));
+  const [sel, setSel] = useState<string>("all");
+  const [rangeEdit, setRangeEdit] = useState<YearRange | "new" | null>(null);
+  const qc = useQueryClient();
+  const carParts = parts.filter((p) => p.carIds.includes(carId));
+  const myRanges = (p: Part) => ranges.filter((r) => p.rangeIds.includes(r.id));
+  const uncategorized = carParts.filter((p) => !p.rangeIds.some((id) => rangeIdsHere.has(id)));
+  const list = sel === "all" ? carParts : sel === "none" ? uncategorized : carParts.filter((p) => p.rangeIds.includes(sel));
+  const delRange = async (r: YearRange) => {
+    const n = carParts.filter((p) => p.rangeIds.includes(r.id)).length;
+    if (!confirm(n ? `فيه ${n} قطعة مربوطة بـ ${rangeText(r)}. القطع ما رح تنحذف بس رح ترجع "غير مصنف". متأكد؟` : `حذف ${rangeText(r)}؟`)) return;
+    const { error } = await supabase.from("car_year_ranges").delete().eq("id", r.id);
+    if (error) return void toast.error(error.message);
+    if (sel === r.id) setSel("all");
+    await qc.invalidateQueries();
+    toast.success("تم الحذف");
+  };
+  const pill = (active: boolean) => `flex items-center gap-2 rounded-xl border px-4 py-2 text-sm transition ${active ? "border-primary bg-primary text-primary-foreground shadow-elegant" : "bg-card hover:border-primary"}`;
   const nameOf = (id: string) => cars.find((c) => c.id === id)?.name ?? "";
 
   return (
@@ -40,13 +63,34 @@ function CarPage() {
         {car?.image && <img src={car.image} alt={car.name} className="h-32 w-52 rounded-xl bg-card object-contain" />}
         <div className="flex-1 text-center md:text-right">
           <h1 dir="ltr" className="font-display text-2xl font-bold md:text-right">{car?.name ?? "..."}</h1>
-          <p className="opacity-80">{car?.brand} · {car?.model_years} · {list.length} قطعة متوافقة</p>
+          <p className="opacity-80">{car?.brand} · {car?.model_years} · {carParts.length} قطعة متوافقة</p>
         </div>
         <Button variant="secondary" onClick={() => setEditing("new")}><Plus className="h-4 w-4" />إضافة قطعة</Button>
       </div>
 
+      <section className="mb-6 rounded-2xl border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 font-bold"><CalendarRange className="h-5 w-5 text-primary" />مدى السنوات / الموديلات</h2>
+          <Button size="sm" variant="outline" onClick={() => setRangeEdit("new")}><Plus className="h-4 w-4" />إضافة سنوات</Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className={pill(sel === "all")} onClick={() => setSel("all")}>الكل <span className="opacity-70">({carParts.length})</span></button>
+          {ranges.map((r) => (
+            <div key={r.id} className={pill(sel === r.id)}>
+              <button onClick={() => setSel(r.id)} className="flex items-center gap-2">
+                <b dir="ltr">{rangeText(r)}</b>{r.label && <span className="opacity-80">· {r.label}</span>}
+                <span className="opacity-70">({carParts.filter((p) => p.rangeIds.includes(r.id)).length})</span>
+              </button>
+              <button aria-label="تعديل المدى" onClick={() => setRangeEdit(r)}><Pencil className="h-3.5 w-3.5" /></button>
+              <button aria-label="حذف المدى" onClick={() => void delRange(r)}><Trash2 className="h-3.5 w-3.5" /></button>
+            </div>
+          ))}
+          <button className={pill(sel === "none")} onClick={() => setSel("none")}>غير مصنف / كل السنوات <span className="opacity-70">({uncategorized.length})</span></button>
+        </div>
+      </section>
+
       {isLoading ? <p className="text-center text-muted-foreground">جارِ التحميل...</p> : list.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">لا توجد قطع لهذه السيارة بعد.</p>
+        <p className="py-12 text-center text-muted-foreground">لا توجد قطع هنا بعد.</p>
       ) : (
         <div className="grid gap-3">
           {list.map((p) => {
@@ -59,6 +103,7 @@ function CarPage() {
                     <h3 className="font-bold">{p.part_name}</h3>
                     <Badge variant="outline">{p.category}</Badge>
                     <span dir="ltr" className="text-xs text-muted-foreground">{p.part_number}</span>
+                    {myRanges(p).map((r) => <Badge key={r.id} variant="secondary" dir="ltr">{rangeText(r)}</Badge>)}
                   </div>
                   {others.length > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
@@ -87,7 +132,8 @@ function CarPage() {
         </div>
       )}
       {selling && <SellDialog key={selling.id} part={selling} carId={carId} onClose={() => setSelling(null)} />}
-      {editing && <PartDialog part={editing === "new" ? undefined : editing} defaultCarId={carId} onClose={() => setEditing(null)} />}
+      {editing && <PartDialog part={editing === "new" ? undefined : editing} defaultCarId={carId} defaultRangeId={sel !== "all" && sel !== "none" ? sel : undefined} onClose={() => setEditing(null)} />}
+      {rangeEdit && <YearRangeDialog carId={carId} range={rangeEdit === "new" ? undefined : rangeEdit} onClose={() => setRangeEdit(null)} />}
     </main>
   );
 }
