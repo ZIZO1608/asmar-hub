@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as CarsCarIdRouteImport } from './routes/cars.$carId'
+import { Route as ApiPublicTelegramReportRouteImport } from './routes/api/public/telegram-report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const CarsCarIdRoute = CarsCarIdRouteImport.update({
   path: '/cars/$carId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTelegramReportRoute = ApiPublicTelegramReportRouteImport.update({
+  id: '/api/public/telegram-report',
+  path: '/api/public/telegram-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/expenses': typeof ExpensesRoute
   '/reports': typeof ReportsRoute
   '/cars/$carId': typeof CarsCarIdRoute
+  '/api/public/telegram-report': typeof ApiPublicTelegramReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/expenses': typeof ExpensesRoute
   '/reports': typeof ReportsRoute
   '/cars/$carId': typeof CarsCarIdRoute
+  '/api/public/telegram-report': typeof ApiPublicTelegramReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,30 @@ export interface FileRoutesById {
   '/expenses': typeof ExpensesRoute
   '/reports': typeof ReportsRoute
   '/cars/$carId': typeof CarsCarIdRoute
+  '/api/public/telegram-report': typeof ApiPublicTelegramReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/expenses' | '/reports' | '/cars/$carId'
+  fullPaths:
+    | '/'
+    | '/expenses'
+    | '/reports'
+    | '/cars/$carId'
+    | '/api/public/telegram-report'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/expenses' | '/reports' | '/cars/$carId'
-  id: '__root__' | '/' | '/expenses' | '/reports' | '/cars/$carId'
+  to:
+    | '/'
+    | '/expenses'
+    | '/reports'
+    | '/cars/$carId'
+    | '/api/public/telegram-report'
+  id:
+    | '__root__'
+    | '/'
+    | '/expenses'
+    | '/reports'
+    | '/cars/$carId'
+    | '/api/public/telegram-report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +92,7 @@ export interface RootRouteChildren {
   ExpensesRoute: typeof ExpensesRoute
   ReportsRoute: typeof ReportsRoute
   CarsCarIdRoute: typeof CarsCarIdRoute
+  ApiPublicTelegramReportRoute: typeof ApiPublicTelegramReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CarsCarIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/telegram-report': {
+      id: '/api/public/telegram-report'
+      path: '/api/public/telegram-report'
+      fullPath: '/api/public/telegram-report'
+      preLoaderRoute: typeof ApiPublicTelegramReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExpensesRoute: ExpensesRoute,
   ReportsRoute: ReportsRoute,
   CarsCarIdRoute: CarsCarIdRoute,
+  ApiPublicTelegramReportRoute: ApiPublicTelegramReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

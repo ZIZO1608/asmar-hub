@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Printer, Mail, MessageCircle, Send } from "lucide-react";
+import { Printer, Mail, MessageCircle, Send, AlertTriangle, PlugZap, CalendarClock } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { sendTelegramReport } from "@/lib/telegram.functions";
+import { periodSummary, shopDate, type Period } from "@/lib/reportSummary";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +32,8 @@ function ReportsPage() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
+  const [tab, setTab] = useState<"daily" | "monthly">("daily");
+  const [day, setDay] = useState(() => shopDate(new Date()));
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const { data: sales = [] } = useQuery(salesQuery);
@@ -80,6 +86,15 @@ function ReportsPage() {
         <p className="mt-1.5 text-sm text-primary-foreground/80">التقرير المالي الشهري — {title}</p>
       </div>
 
+      <div className="no-print mb-6 flex gap-2 rounded-xl border bg-card p-1">
+        {(["daily", "monthly"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`flex-1 rounded-lg py-2 font-bold transition ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}>
+            {t === "daily" ? "التقرير اليومي" : "التقرير الشهري"}
+          </button>
+        ))}
+      </div>
+
+      {tab === "daily" ? <DailyView day={day} setDay={setDay} sales={shopSales as SaleRow[]} expenses={expenses} parts={parts} /> : <>
       <div className="no-print mb-6 flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-bold text-primary">التقرير الشهري للأرباح والخسائر</h1>
         <div className="flex gap-2">
@@ -89,6 +104,7 @@ function ReportsPage() {
           <select className="h-9 rounded-md border bg-card px-2" value={year} onChange={(e) => setYear(Number(e.target.value))}>
             {[0, 1, 2, 3].map((d) => <option key={d}>{now.getFullYear() - d}</option>)}
           </select>
+          <SendButton payload={{ report_type: "monthly", month: `${year}-${String(month).padStart(2, "0")}` }} />
           <Button onClick={() => window.print()}><Printer className="h-4 w-4" />PDF / طباعة</Button>
         </div>
       </div>
@@ -129,6 +145,8 @@ function ReportsPage() {
         </div>
       </div>
 
+      <LowStockCard parts={parts} />
+
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <ChartCard title="أكثر القطع ربحية" data={byPart} />
         <ChartCard title="أكثر السيارات مبيعاً وربحية" data={byCar} />
@@ -148,6 +166,9 @@ function ReportsPage() {
           <Button asChild variant="outline"><a href={`mailto:${email}?subject=${encodeURIComponent("التقرير الشهري - " + title)}&body=${enc}`}><Mail className="h-4 w-4" />البريد الإلكتروني</a></Button>
         </div>
       </section>
+      </>}
+
+      <TelegramCard />
     </main>
   );
 }
@@ -180,5 +201,86 @@ function ChartCard({ title, data }: { title: string; data: { name: string; qty: 
         </div>
       )}
     </div>
+  );
+}
+
+type SendPayload = { report_type: "daily" | "monthly" | "test"; date?: string; month?: string };
+
+function SendButton({ payload, label = "إرسال إلى تيليجرام", variant = "secondary" }: { payload: SendPayload; label?: string; variant?: "secondary" | "outline" }) {
+  const send = useServerFn(sendTelegramReport);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const r = await send({ data: payload });
+      if (r.ok) toast.success("تم الإرسال إلى تيليجرام"); else toast.error(r.error);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "تعذّر الإرسال"); }
+    setBusy(false);
+  };
+  return <Button variant={variant} disabled={busy} onClick={run}><Send className="h-4 w-4" />{busy ? "جارِ الإرسال..." : label}</Button>;
+}
+
+function LowStockCard({ parts }: { parts: { id: string; part_name: string; stock_quantity: number; min_stock_alert: number }[] }) {
+  const low = parts.filter((p) => p.stock_quantity <= p.min_stock_alert).sort((a, b) => a.stock_quantity - b.stock_quantity);
+  return (
+    <div className="mb-6 rounded-xl border bg-card p-4">
+      <h2 className="mb-3 flex items-center gap-2 font-bold"><AlertTriangle className="h-4 w-4 text-destructive" />تنبيهات القطع القريبة من النفاد ({low.length})</h2>
+      {low.length === 0 ? <p className="text-sm text-muted-foreground">كل القطع متوفرة بكمية كافية.</p> : (
+        <div className="grid gap-1 text-sm sm:grid-cols-2">
+          {low.map((p) => <div key={p.id} className="flex justify-between rounded-md bg-destructive/5 px-3 py-1.5"><span>{p.part_name}</span><b className="text-destructive">{p.stock_quantity === 0 ? "نفدت" : `${p.stock_quantity} متبقي`}</b></div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DailyView({ day, setDay, sales, expenses, parts }: { day: string; setDay: (d: string) => void; sales: SaleRow[]; expenses: { amount: number | string; expense_date: string }[]; parts: { id: string; part_name: string; stock_quantity: number; min_stock_alert: number }[] }) {
+  const period: Period = { kind: "daily", date: day };
+  const r = useMemo(() => periodSummary(sales, expenses, parts, period), [sales, expenses, parts, day]);
+  return (
+    <>
+      <div className="no-print mb-6 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-2xl font-bold text-primary">التقرير اليومي</h1>
+        <div className="flex gap-2">
+          <Input type="date" dir="ltr" className="h-9 w-44" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <SendButton payload={{ report_type: "daily", date: day }} />
+          <Button onClick={() => window.print()}><Printer className="h-4 w-4" />طباعة</Button>
+        </div>
+      </div>
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[{ l: "إجمالي المبيعات", v: fmt(r.revenue) }, { l: "إجمالي المصاريف", v: fmt(r.totalExpenses) }, { l: "تكلفة البضاعة", v: fmt(r.cost) }, { l: "عدد القطع المباعة", v: String(r.unitsSold) }].map((c) => (
+          <div key={c.l} className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">{c.l}</p><p className="text-2xl font-bold">{c.v}</p></div>
+        ))}
+      </div>
+      <div className={`mb-6 rounded-2xl p-6 text-center ${r.net >= 0 ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
+        <p className="font-medium">{r.net >= 0 ? "صافي الربح" : "صافي الخسارة"} — {day}</p>
+        <p className="text-5xl font-extrabold">{fmt(r.net)}</p>
+      </div>
+      <div className="mb-6 rounded-xl border bg-card p-4">
+        <h2 className="mb-3 font-bold">أكثر القطع حركة اليوم</h2>
+        {r.top.length === 0 ? <p className="text-sm text-muted-foreground">لا مبيعات بهذا اليوم</p> : r.top.map((t) => (
+          <div key={t.name} className="flex justify-between border-b py-1.5 text-sm last:border-0"><span>{t.name}</span><b>× {t.qty}</b></div>
+        ))}
+      </div>
+      <LowStockCard parts={parts} />
+    </>
+  );
+}
+
+function TelegramCard() {
+  return (
+    <section className="no-print mt-6 rounded-xl border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-bold"><CalendarClock className="h-5 w-5 text-primary" />إعدادات إرسال تيليجرام</h2>
+          <div className="mt-2 grid gap-1 text-sm">
+            <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-success" />التقرير اليومي: تلقائياً كل يوم الساعة 9:00 مساءً</p>
+            <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-success" />التقرير الشهري: تلقائياً يوم 1 من كل شهر الساعة 9:00 صباحاً (عن الشهر السابق)</p>
+          </div>
+        </div>
+        <SendButton payload={{ report_type: "test" }} label="تجربة الاتصال" variant="outline" />
+      </div>
+      <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><PlugZap className="h-3 w-3" />بتوقيت دمشق</p>
+    </section>
   );
 }
