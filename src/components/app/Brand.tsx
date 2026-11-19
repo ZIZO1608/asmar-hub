@@ -1,15 +1,16 @@
 import { Link } from "@tanstack/react-router";
+import logoAsset from "@/assets/asmar-logo.png.asset.json";
 
 export function ShopLogo({ size = "lg" }: { size?: "sm" | "lg" }) {
   const big = size === "lg";
   return (
-    <div className="flex flex-col items-center leading-none text-primary-foreground">
-      <span className={`font-display font-bold tracking-[0.25em] ${big ? "text-4xl md:text-6xl" : "text-xl"}`}>ASMAR</span>
-      <span className={`mt-1 h-px w-full bg-gold ${big ? "my-2" : "my-1"}`} />
-      <span className={`font-display tracking-[0.2em] text-gold ${big ? "text-xs md:text-base" : "text-[9px]"}`}>
-        ROVER & JAGUAR PARTS
-      </span>
-    </div>
+    <img
+      src={logoAsset.url}
+      alt="Asmar Rover & Jaguar Parts"
+      width={565}
+      height={221}
+      className={`mx-auto block w-auto ${big ? "h-16 md:h-24" : "h-14"}`}
+    />
   );
 }
 
