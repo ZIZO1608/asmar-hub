@@ -31,6 +31,12 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-gold: var(--gold);
+  --color-header: var(--header-bg);
+  --color-header-fg: var(--header-fg);
+  --color-header-muted: var(--header-muted);
+  --color-header-border: var(--header-border);
+  --color-header-hover: var(--header-hover);
+  --color-brand-green: var(--brand-green);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -71,12 +77,12 @@
   --chart-4: oklch(0.55 0.09 200);
   --chart-5: oklch(0.6 0.12 140);
   --gradient-hero: linear-gradient(135deg, oklch(0.25 0.05 167), oklch(0.36 0.07 165));
-  --logo-light-main: oklch(0.31 0.06 167);
-  --logo-light-accent: oklch(0.7 0.15 163);
-  --logo-light-sub: oklch(0.37 0.02 260);
-  --logo-dark-main: oklch(1 0 0);
-  --logo-dark-accent: oklch(0.78 0.15 163);
-  --logo-dark-sub: oklch(0.92 0.005 260);
+  --header-bg: #0A0A0A;
+  --header-fg: oklch(1 0 0);
+  --header-muted: oklch(0.82 0.005 260);
+  --header-border: color-mix(in oklab, #0F4C36 55%, #1F2937);
+  --header-hover: oklch(0.22 0.01 165);
+  --brand-green: #0F4C36;
   --shadow-elegant: 0 12px 32px -14px color-mix(in oklab, var(--primary) 45%, transparent);
 }
 
@@ -90,7 +96,7 @@
 }
 
 @utility bg-hero { background-image: var(--gradient-hero); }
-@utility bg-mesh { background-image: linear-gradient(color-mix(in oklab, white 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, white 3%, transparent) 1px, transparent 1px), var(--gradient-hero); background-size: 28px 28px, 28px 28px, auto; }
+@utility bg-header-glow { background-image: radial-gradient(ellipse 60% 40% at 50% 100%, color-mix(in oklab, var(--brand-green) 45%, transparent), transparent 70%); }
 @utility shadow-elegant { box-shadow: var(--shadow-elegant); }
 @utility font-display { font-family: var(--font-display); }
 

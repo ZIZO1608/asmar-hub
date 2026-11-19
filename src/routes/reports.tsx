@@ -109,7 +109,7 @@ function ReportsPage() {
         </div>
       </div>
 
-      <div className="mb-6 hidden rounded-xl bg-hero p-6 print:block"><ShopLogo size="sm" /><p className="mt-2 text-center text-primary-foreground">التقرير المالي — {title}</p></div>
+      <div className="mb-6 hidden rounded-xl bg-header p-4 print:block"><ShopLogo size="sm" /><p className="text-center text-header-fg">التقرير المالي — {title}</p></div>
 
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         {cards.map((c) => (
