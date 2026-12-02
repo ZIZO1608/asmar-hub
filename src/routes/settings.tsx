@@ -15,7 +15,7 @@ import { settingsQuery, type Automations } from "@/lib/data";
 import { loggedUpdate, logActivity } from "@/lib/history";
 import { enablePush, disablePush, currentSubscription, pushSupported } from "@/lib/pwa";
 import { sendTestPush } from "@/lib/notify.functions";
-import { sendTelegramReport } from "@/lib/telegram.functions";
+import { sendReportNow } from "@/lib/reports.functions";
 import type { AppUser, ShopInfo } from "@/lib/db-types";
 
 export const Route = createFileRoute("/settings")({
@@ -209,7 +209,7 @@ function AutomationsCard() {
   const { data } = useQuery(settingsQuery);
   const [a, setA] = useState<Automations | null>(null);
   const [newKey, setNewKey] = useState<string | null>(null);
-  const send = useServerFn(sendTelegramReport);
+  const send = useServerFn(sendReportNow);
   useEffect(() => { if (data && !a) setA(data.automations); }, [data, a]);
   const { data: keys = [], refetch } = useQuery({
     queryKey: ["api-keys"],
@@ -229,10 +229,10 @@ function AutomationsCard() {
     if (error) return void toast.error(error.message);
     setNewKey(k); void refetch();
   };
-  const sendNow = async (t: "daily" | "weekly" | "monthly" | "test") => {
+  const sendNow = async (t: "daily" | "weekly" | "monthly") => {
     const token = getToken(); if (!token) return;
     const r = await send({ data: { token, report_type: t } });
-    if (r.ok) toast.success("تم الإرسال"); else toast.error(r.error);
+    if (r.ok) toast.success(`تم الإرسال لـ ${r.sent} جهاز`); else toast.error(r.error);
   };
   const sw = (k: keyof Automations, label: string) => (
     <label className="flex items-center gap-3 text-lg font-bold"><Switch checked={!!a[k]} onCheckedChange={(v) => setA({ ...a, [k]: v })} />{label}</label>
@@ -255,11 +255,10 @@ function AutomationsCard() {
         {sw("low_stock_push", "إشعار لما قطعة تقرب تخلص")}
         <Button className="w-fit" onClick={save}>حفظ</Button>
         <div className="flex flex-wrap gap-2 border-t-2 pt-4">
-          <span className="w-full font-bold text-muted-foreground">إرسال الآن (تيليجرام + إشعار):</span>
+          <span className="w-full font-bold text-muted-foreground">إرسال التقرير الآن كإشعار:</span>
           <Button size="sm" variant="outline" onClick={() => void sendNow("daily")}>اليوم</Button>
           <Button size="sm" variant="outline" onClick={() => void sendNow("weekly")}>الأسبوع</Button>
           <Button size="sm" variant="outline" onClick={() => void sendNow("monthly")}>الشهر الماضي</Button>
-          <Button size="sm" variant="ghost" onClick={() => void sendNow("test")}>اختبار تيليجرام</Button>
         </div>
         <div className="border-t-2 pt-4">
           <p className="mb-2 font-bold">مفتاح السيرفر (للإرسال التلقائي). حطّه بالسيرفر باسم <code dir="ltr">ASMAR_AUTOMATION_KEY</code>.</p>

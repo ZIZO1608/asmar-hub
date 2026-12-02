@@ -20,7 +20,7 @@ import { Route as CarsCarIdRouteImport } from './routes/cars.$carId'
 import { Route as IOrderIdRouteImport } from './routes/i.$orderId'
 import { Route as OrdersIndexRouteImport } from './routes/orders.index'
 import { Route as OrdersOrderIdRouteImport } from './routes/orders.$orderId'
-import { Route as ApiPublicTelegramReportRouteImport } from './routes/api/public/telegram-report'
+import { Route as ApiPublicRunReportRouteImport } from './routes/api/public/run-report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -77,9 +77,9 @@ const OrdersOrderIdRoute = OrdersOrderIdRouteImport.update({
   path: '/orders/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicTelegramReportRoute = ApiPublicTelegramReportRouteImport.update({
-  id: '/api/public/telegram-report',
-  path: '/api/public/telegram-report',
+const ApiPublicRunReportRoute = ApiPublicRunReportRouteImport.update({
+  id: '/api/public/run-report',
+  path: '/api/public/run-report',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -95,7 +95,7 @@ export interface FileRoutesByFullPath {
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/cars/': typeof CarsIndexRoute
   '/orders/': typeof OrdersIndexRoute
-  '/api/public/telegram-report': typeof ApiPublicTelegramReportRoute
+  '/api/public/run-report': typeof ApiPublicRunReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -109,7 +109,7 @@ export interface FileRoutesByTo {
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/cars': typeof CarsIndexRoute
   '/orders': typeof OrdersIndexRoute
-  '/api/public/telegram-report': typeof ApiPublicTelegramReportRoute
+  '/api/public/run-report': typeof ApiPublicRunReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,7 +124,7 @@ export interface FileRoutesById {
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/cars/': typeof CarsIndexRoute
   '/orders/': typeof OrdersIndexRoute
-  '/api/public/telegram-report': typeof ApiPublicTelegramReportRoute
+  '/api/public/run-report': typeof ApiPublicRunReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -140,7 +140,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/cars/'
     | '/orders/'
-    | '/api/public/telegram-report'
+    | '/api/public/run-report'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -154,7 +154,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/cars'
     | '/orders'
-    | '/api/public/telegram-report'
+    | '/api/public/run-report'
   id:
     | '__root__'
     | '/'
@@ -168,7 +168,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/cars/'
     | '/orders/'
-    | '/api/public/telegram-report'
+    | '/api/public/run-report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,7 +183,7 @@ export interface RootRouteChildren {
   OrdersOrderIdRoute: typeof OrdersOrderIdRoute
   CarsIndexRoute: typeof CarsIndexRoute
   OrdersIndexRoute: typeof OrdersIndexRoute
-  ApiPublicTelegramReportRoute: typeof ApiPublicTelegramReportRoute
+  ApiPublicRunReportRoute: typeof ApiPublicRunReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -265,11 +265,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/telegram-report': {
-      id: '/api/public/telegram-report'
-      path: '/api/public/telegram-report'
-      fullPath: '/api/public/telegram-report'
-      preLoaderRoute: typeof ApiPublicTelegramReportRouteImport
+    '/api/public/run-report': {
+      id: '/api/public/run-report'
+      path: '/api/public/run-report'
+      fullPath: '/api/public/run-report'
+      preLoaderRoute: typeof ApiPublicRunReportRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -287,7 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersOrderIdRoute: OrdersOrderIdRoute,
   CarsIndexRoute: CarsIndexRoute,
   OrdersIndexRoute: OrdersIndexRoute,
-  ApiPublicTelegramReportRoute: ApiPublicTelegramReportRoute,
+  ApiPublicRunReportRoute: ApiPublicRunReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

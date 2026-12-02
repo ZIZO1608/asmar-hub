@@ -7,7 +7,6 @@ COPY . .
 # The browser needs these at build time (Coolify: mark them as "Build Variable").
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
-ARG VITE_SUPABASE_PROJECT_ID
 ENV NITRO_PRESET=node-server
 RUN bun run build
 

@@ -1,34 +1,18 @@
-import { periodSummary, buildTelegramText, shopDate, lastWeek, type Period } from "./reportSummary";
+import { periodSummary, shopDate, lastWeek, type Period } from "./reportSummary";
 import type { SaleRow } from "./finance";
 import { fmt } from "./finance";
 import { serverDb, type ServerDb } from "./server-db.server";
 import { pushAll } from "./push.server";
 
-export type ReportType = "daily" | "weekly" | "monthly" | "test";
+export type ReportType = "daily" | "weekly" | "monthly";
 
 /** Default period: today (daily), last 7 days (weekly) or previous month (monthly), in shop time. */
-export function resolvePeriod(type: "daily" | "weekly" | "monthly", date?: string, month?: string): Period {
+export function resolvePeriod(type: ReportType, date?: string, month?: string): Period {
   if (type === "daily") return { kind: "daily", date: date ?? shopDate(new Date()) };
   if (type === "weekly") return lastWeek();
   if (month) { const [y, m] = month.split("-").map(Number); return { kind: "monthly", year: y!, month: m! }; }
   const [y, m] = shopDate(new Date()).split("-").map(Number);
   return m === 1 ? { kind: "monthly", year: y! - 1, month: 12 } : { kind: "monthly", year: y!, month: m! - 1 };
-}
-
-export const telegramConfigured = () => !!process.env["TELEGRAM_BOT_TOKEN"] && !!process.env["TELEGRAM_CHAT_ID"];
-
-export async function sendTelegram(text: string) {
-  const token = process.env["TELEGRAM_BOT_TOKEN"];
-  const chats = (process.env["TELEGRAM_CHAT_ID"] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!token || !chats.length) throw new Error("لم يتم إعداد توكن البوت أو رقم المحادثة بعد");
-  for (const chat of chats) {
-    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML" }),
-    });
-    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
-    if (!res.ok || !body.ok) throw new Error(`تيليجرام رفض الرسالة: ${body.description ?? res.status}`);
-  }
 }
 
 export async function buildSummary(c: ServerDb, period: Period) {
@@ -47,19 +31,14 @@ export async function buildSummary(c: ServerDb, period: Period) {
 
 const TITLES = { daily: "التقرير اليومي", weekly: "التقرير الأسبوعي", monthly: "التقرير الشهري" } as const;
 
-/** Send a report to Telegram (when set up) and as a push notification to every device. */
+/** Send a report as a push notification to every device that turned notifications on. */
 export async function sendReport(type: ReportType, c: ServerDb, date?: string, month?: string) {
-  if (type === "test") { await sendTelegram("✅ تم ربط تقارير asmar Rover & Jaguar Parts بتيليجرام بنجاح"); return { telegram: true }; }
-  const period = resolvePeriod(type, date, month);
-  const r = await buildSummary(c, period);
-  let telegram = false;
-  if (telegramConfigured()) { await sendTelegram(buildTelegramText(r, period)); telegram = true; }
-  const push = await pushAll(c, {
+  const r = await buildSummary(c, resolvePeriod(type, date, month));
+  return pushAll(c, {
     title: `📊 ${TITLES[type]}`,
-    body: `المبيعات ${fmt(r.revenue)} · صافي ${fmt(r.net)} · ${r.unitsSold} قطعة${r.lowStock.length ? ` · ⚠️ ${r.lowStock.length} قرب النفاد` : ""}`,
+    body: `المبيعات ${fmt(r.revenue)} · المصاريف ${fmt(r.totalExpenses)} · صافي ${fmt(r.net)} · ${r.unitsSold} قطعة${r.lowStock.length ? ` · ⚠️ ${r.lowStock.length} قرب النفاد` : ""}`,
     url: "/reports", tag: `report-${type}`,
   });
-  return { telegram, push };
 }
 
 export async function lowStockAlert(c: ServerDb) {

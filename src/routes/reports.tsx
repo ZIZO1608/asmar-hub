@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Printer, Mail, MessageCircle, Send, AlertTriangle, PlugZap, CalendarClock } from "lucide-react";
+import { Printer, Mail, MessageCircle, Bell, AlertTriangle } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { sendTelegramReport } from "@/lib/telegram.functions";
+import { sendReportNow } from "@/lib/reports.functions";
 import { getToken } from "@/lib/db";
 import { periodSummary, shopDate, type Period } from "@/lib/reportSummary";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -163,13 +163,11 @@ function ReportsPage() {
         <pre className="mb-4 whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm">{summary}</pre>
         <div className="flex flex-wrap gap-2">
           <Button asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/${phone.replace(/\D/g, "")}?text=${enc}`}><MessageCircle className="h-4 w-4" />واتساب</a></Button>
-          <Button asChild variant="secondary"><a target="_blank" rel="noreferrer" href={`https://t.me/share/url?url=${encodeURIComponent(" ")}&text=${enc}`}><Send className="h-4 w-4" />تيليغرام</a></Button>
           <Button asChild variant="outline"><a href={`mailto:${email}?subject=${encodeURIComponent("التقرير الشهري - " + title)}&body=${enc}`}><Mail className="h-4 w-4" />البريد الإلكتروني</a></Button>
         </div>
       </section>
       </>}
 
-      <TelegramCard />
     </main>
   );
 }
@@ -205,10 +203,10 @@ function ChartCard({ title, data }: { title: string; data: { name: string; qty: 
   );
 }
 
-type SendPayload = { report_type: "daily" | "weekly" | "monthly" | "test"; date?: string; month?: string };
+type SendPayload = { report_type: "daily" | "weekly" | "monthly"; date?: string; month?: string };
 
-function SendButton({ payload, label = "إرسال إلى تيليجرام", variant = "secondary" }: { payload: SendPayload; label?: string; variant?: "secondary" | "outline" }) {
-  const send = useServerFn(sendTelegramReport);
+function SendButton({ payload, label = "إرسال كإشعار", variant = "secondary" }: { payload: SendPayload; label?: string; variant?: "secondary" | "outline" }) {
+  const send = useServerFn(sendReportNow);
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true);
@@ -216,11 +214,11 @@ function SendButton({ payload, label = "إرسال إلى تيليجرام", var
       const token = getToken();
       if (!token) throw new Error("سجّل دخول أولاً");
       const r = await send({ data: { ...payload, token } });
-      if (r.ok) toast.success("تم الإرسال"); else toast.error(r.error);
+      if (r.ok) toast.success(`تم الإرسال لـ ${r.sent} جهاز`); else toast.error(r.error);
     } catch (e) { toast.error(e instanceof Error ? e.message : "تعذّر الإرسال"); }
     setBusy(false);
   };
-  return <Button variant={variant} disabled={busy} onClick={run}><Send className="h-4 w-4" />{busy ? "جارِ الإرسال..." : label}</Button>;
+  return <Button variant={variant} disabled={busy} onClick={run}><Bell className="h-4 w-4" />{busy ? "جارِ الإرسال..." : label}</Button>;
 }
 
 function LowStockCard({ parts }: { parts: { id: string; part_name: string; stock_quantity: number; min_stock_alert: number }[] }) {
@@ -271,20 +269,3 @@ function DailyView({ day, setDay, sales, expenses, parts }: { day: string; setDa
   );
 }
 
-function TelegramCard() {
-  return (
-    <section className="no-print mt-6 rounded-xl border bg-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 font-bold"><CalendarClock className="h-5 w-5 text-primary" />إعدادات إرسال تيليجرام</h2>
-          <div className="mt-2 grid gap-1 text-sm">
-            <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-success" />التقرير اليومي والأسبوعي والشهري: يتم إرسالها تلقائياً حسب الإعدادات (الإعدادات ← التقارير التلقائية)</p>
-            
-          </div>
-        </div>
-        <SendButton payload={{ report_type: "test" }} label="تجربة الاتصال" variant="outline" />
-      </div>
-      <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><PlugZap className="h-3 w-3" />بتوقيت دمشق</p>
-    </section>
-  );
-}

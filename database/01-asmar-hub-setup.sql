@@ -3,7 +3,7 @@
 -- Adds: login system, orders + invoices, activity log, push notifications,
 -- fuel type on parts, shop settings, and locks every table behind login.
 -- Safe to re-run: every statement is idempotent.
--- After this, create the owner accounts with database/create-owners.sql
+-- Run after 00-base-schema.sql. Then create the owners with 02-create-owners.local.sql
 -- (or the first-run screen in the app).
 -- =====================================================================
 

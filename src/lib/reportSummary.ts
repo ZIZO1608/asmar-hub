@@ -43,19 +43,3 @@ export type Summary = ReturnType<typeof periodSummary>;
 const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
 export const periodTitle = (p: Period) => (p.kind === "daily" ? p.date : p.kind === "range" ? `${p.from} ← ${p.to}` : `${MONTHS[p.month - 1]} ${p.year}`);
 
-export function buildTelegramText(r: Summary, p: Period) {
-  const head = p.kind === "daily" ? "📊 التقرير اليومي - asmar Rover & Jaguar Parts" : p.kind === "range" ? "🗓 التقرير الأسبوعي - asmar Rover & Jaguar Parts" : "📅 التقرير الشهري - asmar Rover & Jaguar Parts";
-  const lines = [
-    `<b>${head}</b>`, `🗓 ${periodTitle(p)}`, "",
-    `💰 إجمالي المبيعات: <b>${fmt(r.revenue)}</b>`,
-    `📦 تكلفة البضاعة: ${fmt(r.cost)}`,
-    `🧾 إجمالي المصاريف: <b>${fmt(r.totalExpenses)}</b>`,
-    `${r.net >= 0 ? "✅ صافي الربح" : "🔻 صافي الخسارة"}: <b>${fmt(r.net)}</b>`, "",
-    `🔧 عدد القطع المباعة: <b>${r.unitsSold}</b>`,
-    ...r.top.map((t) => `  • ${esc(t.name)} × ${t.qty}`), "",
-    `⚠️ قطع قريبة من النفاد (${r.lowStock.length}):`,
-    ...(r.lowStock.length ? r.lowStock.slice(0, 15).map((q) => `  • ${esc(q.part_name)} — المتوفر ${q.stock_quantity}`) : ["  لا يوجد ✅"]),
-  ];
-  return lines.join("\n");
-}
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

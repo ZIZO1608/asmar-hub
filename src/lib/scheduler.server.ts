@@ -1,7 +1,7 @@
 // Built-in scheduler for the Node server (Coolify). Every 5 minutes it checks the
 // automation settings and sends the daily / weekly / monthly reports once each.
 import { SHOP_TZ } from "./reportSummary";
-import { automationDb, sendReport, lowStockAlert } from "./telegram.server";
+import { automationDb, sendReport, lowStockAlert } from "./reports.server";
 
 type Automations = {
   weekly_enabled?: boolean; weekly_day?: number; weekly_hour?: number;
