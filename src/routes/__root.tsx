@@ -168,6 +168,19 @@ function Gate() {
   if (auth.status === "loading") {
     return <div className="grid min-h-dvh place-items-center bg-header"><div className="animate-pulse"><ShopLogo size="lg" shine /></div></div>;
   }
+  if (auth.status === "error") {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-header px-4 text-header-fg">
+        <div className="w-full max-w-lg rounded-3xl border-2 border-destructive bg-black/60 p-6 text-center">
+          <div className="mb-4 flex justify-center"><ShopLogo size="sm" /></div>
+          <h1 className="mb-2 text-2xl font-black">ما قدرنا نوصل لقاعدة البيانات</h1>
+          <p className="mb-4 font-bold text-header-muted">Can't reach the database. Check VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY (build variables) and redeploy.</p>
+          <code dir="ltr" className="mb-4 block break-words rounded-xl bg-black p-3 text-left text-sm text-red-300">{auth.message}</code>
+          <button onClick={auth.retry} className="h-12 rounded-xl bg-brand-lime px-6 font-black text-white">إعادة المحاولة</button>
+        </div>
+      </div>
+    );
+  }
   if (auth.status === "signed-out") return <LoginScreen needsSetup={auth.needsSetup} />;
   return (
     <div className="min-h-dvh pb-24 md:pb-6">
