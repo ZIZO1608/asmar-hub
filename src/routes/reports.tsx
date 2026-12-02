@@ -81,10 +81,9 @@ function ReportsPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
-      <div className="no-print mb-4 flex flex-col items-center rounded-xl bg-hero p-5 text-center">
-        <p className="font-display text-lg font-bold tracking-[0.3em] text-primary-foreground">ASMAR</p>
-        <p className="mt-0.5 text-[10px] tracking-[0.2em] text-gold">ROVER & JAGUAR PARTS</p>
-        <p className="mt-1.5 text-sm text-primary-foreground/80">التقرير المالي الشهري — {title}</p>
+      <div className="no-print relative mb-4 flex flex-col items-center overflow-hidden rounded-xl bg-header bg-speed-lines p-4 text-center">
+        <ShopLogo size="lg" shine />
+        <p className="relative mt-1 text-sm text-header-fg/80">التقرير المالي الشهري — {title}</p>
       </div>
 
       <div className="no-print mb-6 flex gap-2 rounded-xl border bg-card p-1">
