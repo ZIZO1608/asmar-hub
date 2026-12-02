@@ -47,6 +47,16 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
+// On the Node server (Coolify) start the automatic report scheduler once.
+let schedulerChecked = false;
+function maybeStartScheduler() {
+  if (schedulerChecked) return;
+  schedulerChecked = true;
+  if (typeof process === "undefined" || process.env["ASMAR_SCHEDULER"] !== "on") return;
+  void import("./lib/scheduler.server").then((m) => m.startScheduler()).catch((e) => console.error("[scheduler]", e));
+}
+maybeStartScheduler();
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {

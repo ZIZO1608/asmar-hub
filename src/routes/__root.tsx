@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -11,6 +12,13 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { Nav } from "@/components/app/Nav";
+import { LoginScreen } from "@/components/app/LoginScreen";
+import { CartBar } from "@/components/app/Cart";
+import { ShopLogo } from "@/components/app/Brand";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { bindQueryClient, undo, redo } from "@/lib/history";
+import { registerServiceWorker } from "@/lib/pwa";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -82,7 +90,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#000000" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black" },
+      { name: "apple-mobile-web-app-title", content: "asmar" },
       { title: "Asmar Rover & Jaguar Parts" },
       { name: "description", content: "نظام إدارة محل ومستودع قطع رانج روفر وجاغوار" },
       { property: "og:type", content: "website" },
@@ -95,8 +108,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Tajawal:wght@400;500;700;800;900&display=swap" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -121,13 +136,44 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => { bindQueryClient(queryClient); registerServiceWorker(); }, [queryClient]);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isPublic = pathname.startsWith("/i/");
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      {isPublic ? <Outlet /> : <AuthProvider><Gate /></AuthProvider>}
+      <Toaster position="top-center" richColors toastOptions={{ className: "text-base font-bold" }} />
+    </QueryClientProvider>
+  );
+}
+
+function Gate() {
+  const auth = useAuth();
+  useEffect(() => {
+    if (auth.status !== "signed-in") return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo().catch((x: Error) => toast.error(x.message)); }
+      else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo().catch((x: Error) => toast.error(x.message)); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [auth.status]);
+
+  if (auth.status === "loading") {
+    return <div className="grid min-h-dvh place-items-center bg-header"><div className="animate-pulse"><ShopLogo size="lg" shine /></div></div>;
+  }
+  if (auth.status === "signed-out") return <LoginScreen needsSetup={auth.needsSetup} />;
+  return (
+    <div className="min-h-dvh pb-24 md:pb-6">
       <Nav />
       <Outlet />
-      <Toaster position="top-center" richColors />
-    </QueryClientProvider>
+      <CartBar />
+    </div>
   );
 }

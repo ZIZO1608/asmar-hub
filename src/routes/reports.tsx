@@ -5,6 +5,7 @@ import { Printer, Mail, MessageCircle, Send, AlertTriangle, PlugZap, CalendarClo
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { sendTelegramReport } from "@/lib/telegram.functions";
+import { getToken } from "@/lib/db";
 import { periodSummary, shopDate, type Period } from "@/lib/reportSummary";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -204,7 +205,7 @@ function ChartCard({ title, data }: { title: string; data: { name: string; qty: 
   );
 }
 
-type SendPayload = { report_type: "daily" | "monthly" | "test"; date?: string; month?: string };
+type SendPayload = { report_type: "daily" | "weekly" | "monthly" | "test"; date?: string; month?: string };
 
 function SendButton({ payload, label = "إرسال إلى تيليجرام", variant = "secondary" }: { payload: SendPayload; label?: string; variant?: "secondary" | "outline" }) {
   const send = useServerFn(sendTelegramReport);
@@ -212,8 +213,10 @@ function SendButton({ payload, label = "إرسال إلى تيليجرام", var
   const run = async () => {
     setBusy(true);
     try {
-      const r = await send({ data: payload });
-      if (r.ok) toast.success("تم الإرسال إلى تيليجرام"); else toast.error(r.error);
+      const token = getToken();
+      if (!token) throw new Error("سجّل دخول أولاً");
+      const r = await send({ data: { ...payload, token } });
+      if (r.ok) toast.success("تم الإرسال"); else toast.error(r.error);
     } catch (e) { toast.error(e instanceof Error ? e.message : "تعذّر الإرسال"); }
     setBusy(false);
   };
@@ -244,6 +247,7 @@ function DailyView({ day, setDay, sales, expenses, parts }: { day: string; setDa
         <div className="flex gap-2">
           <Input type="date" dir="ltr" className="h-9 w-44" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
           <SendButton payload={{ report_type: "daily", date: day }} />
+          <SendButton payload={{ report_type: "weekly" }} label="إرسال الأسبوعي" variant="outline" />
           <Button onClick={() => window.print()}><Printer className="h-4 w-4" />طباعة</Button>
         </div>
       </div>
@@ -274,8 +278,8 @@ function TelegramCard() {
         <div>
           <h2 className="flex items-center gap-2 font-bold"><CalendarClock className="h-5 w-5 text-primary" />إعدادات إرسال تيليجرام</h2>
           <div className="mt-2 grid gap-1 text-sm">
-            <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-success" />التقرير اليومي: تلقائياً كل يوم الساعة 9:00 مساءً</p>
-            <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-success" />التقرير الشهري: تلقائياً يوم 1 من كل شهر الساعة 9:00 صباحاً (عن الشهر السابق)</p>
+            <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-success" />التقرير اليومي والأسبوعي والشهري: يتم إرسالها تلقائياً حسب الإعدادات (الإعدادات ← التقارير التلقائية)</p>
+            
           </div>
         </div>
         <SendButton payload={{ report_type: "test" }} label="تجربة الاتصال" variant="outline" />

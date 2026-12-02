@@ -1,117 +1,138 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Search, Plus, Package, ImageUp } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { Search, Car, FileText, Boxes, Receipt, BarChart3, History, AlertTriangle, ShoppingCart, Wallet, TrendingUp, HandCoins } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { HeroBanner } from "@/components/app/Brand";
-import { CarDialog } from "@/components/app/CarDialog";
-import { carsQuery, partsQuery, yearRangesQuery, rangeText, stockLevel, fileToDataUrl } from "@/lib/data";
+import { SellDialog } from "@/components/app/SellDialog";
+import { carsQuery, partsQuery, salesQuery, ordersQuery, stockLevel, ORDER_STATUS, FUEL_LABEL, type Part } from "@/lib/data";
+import { shopDate } from "@/lib/reportSummary";
+import { useAuth } from "@/lib/auth";
 import { fmt } from "@/lib/finance";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "كتالوج السيارات | Asmar Rover & Jaguar Parts" },
-      { name: "description", content: "كتالوج قطع تبديل رانج روفر وجاغوار مع المخزون المشترك وتسجيل المبيعات." },
-      { property: "og:title", content: "Asmar Rover & Jaguar Parts" },
-      { property: "og:description", content: "كتالوج قطع تبديل رانج روفر وجاغوار." },
+      { title: "الرئيسية | asmar Rover & Jaguar Parts" },
+      { name: "description", content: "لوحة المحل: مبيعات اليوم، الفواتير، المخزون والبيع السريع." },
+      { property: "og:title", content: "asmar Rover & Jaguar Parts" },
+      { property: "og:description", content: "إدارة محل قطع لاند روفر وجاغوار." },
     ],
   }),
-  component: Index,
+  component: Home,
 });
 
-function Index() {
-  const { data: cars = [], isLoading } = useQuery(carsQuery);
+const TILES = [
+  { to: "/cars", label: "بيع قطعة", sub: "اختار السيارة", icon: ShoppingCart, cls: "bg-brand-lime text-white" },
+  { to: "/orders", label: "الفواتير", sub: "مدفوع / دين", icon: FileText, cls: "bg-header text-white" },
+  { to: "/stock", label: "المخزون", sub: "كل القطع", icon: Boxes, cls: "bg-header text-white" },
+  { to: "/expenses", label: "المصاريف", sub: "فواتير وإيجارات", icon: Receipt, cls: "bg-card" },
+  { to: "/reports", label: "التقارير", sub: "الربح والخسارة", icon: BarChart3, cls: "bg-card" },
+  { to: "/activity", label: "سجل النشاط", sub: "مين عمل شو", icon: History, cls: "bg-card" },
+] as const;
+
+function Home() {
+  const { user } = useAuth();
+  const { data: cars = [] } = useQuery(carsQuery);
   const { data: parts = [] } = useQuery(partsQuery);
-  const { data: ranges = [] } = useQuery(yearRangesQuery);
+  const { data: sales = [] } = useQuery(salesQuery);
+  const { data: orders = [] } = useQuery(ordersQuery);
   const [q, setQ] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [selling, setSelling] = useState<Part | null>(null);
+
+  const today = shopDate(new Date());
+  const todaySales = sales.filter((s) => shopDate(s.sale_date) === today);
+  const revenue = todaySales.reduce((a, s) => a + Number(s.selling_price) * s.quantity_sold, 0);
+  const profit = todaySales.reduce((a, s) => a + Number(s.total_profit), 0);
+  const debt = orders.filter((o) => o.status === "unpaid" || o.status === "partial").reduce((a, o) => a + o.total - o.paid_amount, 0);
+  const low = parts.filter((p) => stockLevel(p) !== "ok");
+
   const term = q.trim().toLowerCase();
-  const qc = useQueryClient();
-  const changeImage = async (carId: string, file?: File) => {
-    if (!file) return;
-    const { error } = await supabase.from("cars").update({ image_url: await fileToDataUrl(file) }).eq("id", carId);
-    if (error) return void toast.error(error.message);
-    await qc.invalidateQueries({ queryKey: ["cars"] });
-    toast.success("تم تحديث الصورة");
-  };
+  const found = term ? parts.filter((p) => p.part_name.toLowerCase().includes(term) || p.part_number.toLowerCase().includes(term)).slice(0, 12) : [];
+  const foundCars = term ? cars.filter((c) => `${c.name} ${c.name_ar ?? ""}`.toLowerCase().includes(term)) : [];
+  const carName = (id: string) => { const c = cars.find((x) => x.id === id); return c?.name_ar ?? c?.name ?? ""; };
 
-  const shownCars = cars.filter((c) => !term || `${c.name} ${c.name_ar ?? ""}`.toLowerCase().includes(term));
-  const foundParts = term ? parts.filter((p) => p.part_name.toLowerCase().includes(term) || p.part_number.toLowerCase().includes(term)) : [];
-  const carName = (id: string) => cars.find((c) => c.id === id)?.name ?? "";
-
+  const hour = new Date().getHours();
   return (
     <div>
-      <HeroBanner />
+      <HeroBanner>
+        <p className="mt-3 text-center text-xl font-black text-white">{hour < 12 ? "صباح الخير" : "مساء الخير"} {user?.display_name} 👋</p>
+      </HeroBanner>
       <main className="mx-auto max-w-6xl px-4 pb-8">
-        <div className="relative z-10 -mt-8 mb-8 rounded-2xl border bg-card p-3 shadow-elegant flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="relative flex-1">
-            <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input className="h-10 pr-9" placeholder="ابحث عن سيارة أو اسم/رقم قطعة..." value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" />سيارة</Button>
+        <div className="relative z-10 -mt-9 mb-6 rounded-3xl border-2 border-brand-lime bg-card p-3 shadow-elegant">
+          <div className="relative">
+            <Search className="absolute right-4 top-1/2 h-7 w-7 -translate-y-1/2 text-brand-lime" />
+            <Input className="h-16 rounded-2xl border-0 pr-14 text-xl shadow-none focus-visible:ring-0" placeholder="ابحث: اسم قطعة، رقم قطعة أو سيارة..." value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
 
-        {foundParts.length > 0 && (
-          <section className="mb-8 rounded-xl border bg-card p-4">
-            <h2 className="mb-3 font-bold">قطع مطابقة للبحث ({foundParts.length})</h2>
-            <div className="divide-y">
-              {foundParts.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                  <div><b>{p.part_name}</b> <span dir="ltr" className="text-muted-foreground">{p.part_number}</span></div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={stockLevel(p) !== "ok" ? "font-bold text-destructive" : ""}>المتوفر: {p.stock_quantity}</span>
-                    <span>{fmt(p.wholesale_price)}</span>
-                    {p.carIds.map((id) => (
-                      <Link key={id} to="/cars/$carId" params={{ carId: id }}><Badge variant="secondary">{carName(id)}{ranges.filter((r) => r.car_id === id && p.rangeIds.includes(r.id)).map((r) => <span key={r.id} dir="ltr" className="mr-1 opacity-70">{rangeText(r)}</span>)}</Badge></Link>
-                    ))}
-                  </div>
+        {term && (
+          <section className="mb-8 grid gap-2">
+            {foundCars.map((c) => (
+              <Link key={c.id} to="/cars/$carId" params={{ carId: c.id }} className="flex items-center gap-3 rounded-2xl border-2 bg-card p-3 hover:border-brand-lime">
+                <Car className="h-7 w-7 text-brand-lime" /><b className="text-lg">{c.name_ar ?? c.name}</b><span dir="ltr" className="text-muted-foreground">{c.name}</span>
+              </Link>
+            ))}
+            {found.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 bg-card p-3">
+                <div className="min-w-0 flex-1">
+                  <b className="text-lg">{p.part_name}</b> <span dir="ltr" className="text-muted-foreground">{p.part_number}</span>
+                  <p className="truncate text-sm font-bold text-muted-foreground">{p.carIds.map(carName).join(" · ")} · {FUEL_LABEL[p.fuel_type]}</p>
                 </div>
+                <div className="text-center"><p className="text-xs font-bold text-muted-foreground">المتوفر</p><p className={`num text-3xl ${stockLevel(p) === "ok" ? "text-primary" : "text-destructive"}`}>{p.stock_quantity}</p></div>
+                <Button size="lg" disabled={p.stock_quantity <= 0} onClick={() => setSelling(p)}><ShoppingCart />بيع</Button>
+              </div>
+            ))}
+            {!found.length && !foundCars.length && <p className="py-6 text-center text-lg font-bold text-muted-foreground">ما في نتائج لـ "{q}"</p>}
+          </section>
+        )}
+
+        <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat icon={Wallet} label="مبيعات اليوم" value={fmt(revenue)} tone="text-primary" />
+          <Stat icon={TrendingUp} label="ربح اليوم" value={fmt(profit)} tone={profit >= 0 ? "text-success" : "text-destructive"} />
+          <Stat icon={HandCoins} label="ديون على الزبائن" value={fmt(debt)} tone={debt > 0 ? "text-destructive" : "text-muted-foreground"} to="/orders" />
+          <Stat icon={AlertTriangle} label="قطع قرب النفاد" value={String(low.length)} tone={low.length ? "text-destructive" : "text-success"} to="/stock" />
+        </section>
+
+        <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3">
+          {TILES.map((t) => (
+            <Link key={t.to} to={t.to} className={`group flex min-h-32 flex-col justify-between rounded-3xl border-2 p-5 shadow-sm transition hover:-translate-y-1 hover:border-brand-lime hover:shadow-elegant ${t.cls}`}>
+              <t.icon className="h-10 w-10" />
+              <div><p className="text-2xl font-black">{t.label}</p><p className="font-bold opacity-70">{t.sub}</p></div>
+            </Link>
+          ))}
+        </section>
+
+        {orders.length > 0 && (
+          <section className="rounded-3xl border-2 bg-card p-4">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-xl font-black">آخر الفواتير</h2><Link to="/orders" className="font-bold text-primary">الكل ←</Link></div>
+            <div className="divide-y">
+              {orders.slice(0, 5).map((o) => (
+                <Link key={o.id} to="/orders/$orderId" params={{ orderId: o.id }} className="flex items-center gap-3 py-3 hover:bg-muted/50">
+                  <span className="num text-muted-foreground">#{o.invoice_no}</span>
+                  <b className="flex-1 text-lg">{o.customer_name}</b>
+                  <span className={`rounded-full px-3 py-1 text-sm font-black ${ORDER_STATUS[o.status].cls}`}>{ORDER_STATUS[o.status].label}</span>
+                  <b className="num text-xl">{fmt(o.total)}</b>
+                </Link>
               ))}
             </div>
           </section>
         )}
-
-        {isLoading ? <p className="text-center text-muted-foreground">جارِ التحميل...</p> : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {shownCars.map((c) => {
-              const cp = parts.filter((p) => p.carIds.includes(c.id));
-              const units = cp.reduce((a, p) => a + p.stock_quantity, 0);
-              return (
-                <Link key={c.id} to="/cars/$carId" params={{ carId: c.id }}
-                  className="group overflow-hidden rounded-2xl border bg-card shadow-sm transition hover:-translate-y-1 hover:shadow-elegant">
-                  <div className="relative aspect-[16/10] bg-muted">
-                    <label onClick={(e) => { e.preventDefault(); e.stopPropagation(); e.currentTarget.querySelector("input")?.click(); }} className="absolute left-2 top-2 z-10 flex cursor-pointer items-center gap-1 rounded-full bg-card/90 px-3 py-1 text-xs font-medium shadow">
-                      <ImageUp className="h-3.5 w-3.5" />تعديل الصورة
-                      <input type="file" accept="image/*" className="hidden" onClick={(e) => e.stopPropagation()} onChange={(e) => { void changeImage(c.id, e.target.files?.[0]); e.target.value = ""; }} />
-                    </label>
-                    {c.image && <img src={c.image} alt={c.name} loading="lazy" width={1024} height={640} className="h-full w-full object-contain transition group-hover:scale-105" />}
-                  </div>
-                  <div className="flex items-center justify-between p-4">
-                    <div>
-                      {c.name_ar && <h3 className="font-bold">{c.name_ar}</h3>}
-                      <p dir="ltr" className={`text-right ${c.name_ar ? "text-sm text-muted-foreground" : "font-bold"}`}>{c.name}</p>
-                      <p className="text-xs text-muted-foreground">{c.brand} · {c.model_years}</p>
-                    </div>
-                    <div className="text-left">
-                      <div className="flex items-center gap-1 text-sm font-bold text-primary"><Package className="h-4 w-4" />{cp.length} قطعة</div>
-                      <p className="text-xs text-muted-foreground">{units} حبة بالمخزون</p>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
       </main>
-      {adding && <CarDialog onClose={() => setAdding(false)} />}
+      {selling && <SellDialog part={selling} carId={selling.carIds[0] ?? null} onClose={() => setSelling(null)} />}
     </div>
   );
+}
+
+function Stat({ icon: Icon, label, value, tone, to }: { icon: typeof Wallet; label: string; value: string; tone: string; to?: "/orders" | "/stock" }) {
+  const body = (
+    <>
+      <div className="flex items-center gap-2 font-extrabold text-muted-foreground"><Icon className="h-5 w-5" />{label}</div>
+      <p className={`num mt-1 text-3xl md:text-4xl ${tone}`}>{value}</p>
+    </>
+  );
+  return to
+    ? <Link to={to} className="rounded-3xl border-2 bg-card p-4 transition hover:border-brand-lime">{body}</Link>
+    : <div className="rounded-3xl border-2 bg-card p-4">{body}</div>;
 }

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
+import { loggedInsert } from "@/lib/history";
 import { fileToDataUrl } from "@/lib/data";
 
 export function CarDialog({ onClose }: { onClose: () => void }) {
@@ -20,9 +20,10 @@ export function CarDialog({ onClose }: { onClose: () => void }) {
   const save = async () => {
     if (!name) return void toast.error("أدخل اسم الموديل");
     setBusy(true);
-    const { error } = await supabase.from("cars").insert({ name, name_ar: nameAr || null, brand, model_years: years || null, image_url: image });
+    try {
+      await loggedInsert("cars", ["id"], [{ name, name_ar: nameAr || null, brand, model_years: years || null, image_url: image }], { entity: "car", summary: `إضافة سيارة: ${nameAr || name}` });
+    } catch (e) { setBusy(false); return void toast.error((e as Error).message); }
     setBusy(false);
-    if (error) return void toast.error(error.message);
     await qc.invalidateQueries({ queryKey: ["cars"] });
     toast.success("تمت إضافة السيارة");
     onClose();
@@ -37,7 +38,7 @@ export function CarDialog({ onClose }: { onClose: () => void }) {
           <div><Label>الاسم بالعربي</Label><Input placeholder="رانج روفر فيلار" value={nameAr} onChange={(e) => setNameAr(e.target.value)} /></div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>الماركة</Label>
-              <select className="h-9 w-full rounded-md border bg-background px-2" value={brand} onChange={(e) => setBrand(e.target.value)}>
+              <select className="h-12 w-full rounded-xl border-2 bg-card px-3 text-lg" value={brand} onChange={(e) => setBrand(e.target.value)}>
                 <option>Land Rover</option>
               </select>
             </div>

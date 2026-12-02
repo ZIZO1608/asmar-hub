@@ -37,6 +37,7 @@
   --color-header-border: var(--header-border);
   --color-header-hover: var(--header-hover);
   --color-brand-green: var(--brand-green);
+  --color-brand-lime: var(--brand-lime);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -53,15 +54,15 @@
   --foreground: oklch(0.22 0.03 165);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.22 0.03 165);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 165);
-  --primary: oklch(0.37 0.06 167);          /* British Racing Green #1B4D3E */
+  --popover: #0b0f0a;
+  --popover-foreground: #f3f7f1;
+  --primary: #3E8A22;                       /* logo green */
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.95 0.02 162);
   --secondary-foreground: oklch(0.3 0.05 167);
   --muted: oklch(0.96 0.008 160);
   --muted-foreground: oklch(0.5 0.02 165);
-  --accent: oklch(0.7 0.15 163);            /* Emerald #10B981 */
+  --accent: #4C9A2A;
   --accent-foreground: oklch(1 0 0);
   --success: oklch(0.6 0.15 160);
   --warning: oklch(0.75 0.15 75);
@@ -70,30 +71,85 @@
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.91 0.015 160);
   --input: oklch(0.91 0.015 160);
-  --ring: oklch(0.7 0.15 163);
-  --chart-1: oklch(0.37 0.06 167);
+  --ring: #4C9A2A;
+  --chart-1: #3E8A22;
   --chart-2: oklch(0.7 0.15 163);
   --chart-3: oklch(0.78 0.11 85);
   --chart-4: oklch(0.55 0.09 200);
   --chart-5: oklch(0.6 0.12 140);
-  --gradient-hero: linear-gradient(135deg, oklch(0.25 0.05 167), oklch(0.36 0.07 165));
+  --gradient-hero: linear-gradient(135deg, #050505, #10210a 60%, #2F6B1F);
   --header-bg: #0A0A0A;
   --header-fg: oklch(1 0 0);
   --header-muted: oklch(0.82 0.005 260);
-  --header-border: color-mix(in oklab, #0F4C36 55%, #1F2937);
+  --header-border: #2F6B1F;
   --header-hover: oklch(0.22 0.01 165);
-  --brand-green: #0F4C36;
+  --brand-green: #2F6B1F;
+  --brand-lime: #4C9A2A;
   --shadow-elegant: 0 12px 32px -14px color-mix(in oklab, var(--primary) 45%, transparent);
 }
 
 @layer base {
   * { border-color: var(--color-border); }
+  /* Big, bold and easy to read — built for quick use at the counter. */
+  html { font-size: 17px; -webkit-tap-highlight-color: transparent; }
+  @media (min-width: 768px) { html { font-size: 18px; } }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-weight: 500;
+  }
+  h1, h2, h3, b, strong, th, label, button { font-weight: 800; }
+  ::selection { background: var(--brand-lime); color: #000; }
+
+  /* Branded native selects */
+  select {
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c9a2a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: left 0.7rem center; background-size: 1rem;
+    padding-left: 2.2rem !important; font-weight: 700; cursor: pointer;
+  }
+  select:focus { outline: none; border-color: var(--brand-lime); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-lime) 30%, transparent); }
+  option { font-weight: 700; background: var(--card); color: var(--foreground); }
+  option:checked { background: var(--brand-green); color: #fff; }
+
+  /* Branded scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: var(--brand-lime) transparent; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: color-mix(in oklab, var(--brand-green) 8%, transparent); }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--brand-lime), var(--brand-green));
+    border-radius: 999px; border: 3px solid var(--background);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--brand-lime); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+
+  input[type="number"] { font-variant-numeric: tabular-nums; }
+}
+
+/* Big numbers everywhere */
+@utility num { font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* Speed lines from the logo, used behind the header */
+@utility bg-speed-lines {
+  background-image:
+    repeating-linear-gradient(135deg, color-mix(in oklab, var(--brand-lime) 22%, transparent) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(45deg, color-mix(in oklab, #fff 7%, transparent) 0 1px, transparent 1px 9px);
+  background-size: 34% 100%, 34% 100%;
+  background-position: left top, right top;
+  background-repeat: no-repeat;
+}
+
+@keyframes logo-shine { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(220%) skewX(-20deg); } }
+@utility logo-shine {
+  position: relative; overflow: hidden;
+  &::after {
+    content: ""; position: absolute; inset: 0; width: 40%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.25), transparent);
+    animation: logo-shine 5s ease-in-out infinite;
   }
 }
+@media (prefers-reduced-motion: reduce) { .logo-shine::after { animation: none; display: none; } }
 
 @utility bg-hero { background-image: var(--gradient-hero); }
 @utility bg-header-glow { background-image: radial-gradient(ellipse 60% 40% at 50% 100%, color-mix(in oklab, var(--brand-green) 45%, transparent), transparent 70%); }
@@ -103,4 +159,6 @@
 @media print {
   .no-print { display: none !important; }
   body { background: white; }
+  html { font-size: 13px; }
+  @page { margin: 12mm; }
 }

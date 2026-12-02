@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
+import { loggedInsert, loggedUpdate } from "@/lib/history";
 import { isValidYearRange, type YearRange } from "@/lib/data";
 
 export function YearRangeDialog({ carId, range, onClose }: { carId: string; range?: YearRange | undefined; onClose: () => void }) {
@@ -20,11 +20,12 @@ export function YearRangeDialog({ carId, range, onClose }: { carId: string; rang
     if (!ok) return void toast.error("إلى سنة لازم تكون أكبر أو مساوية لـ من سنة");
     setBusy(true);
     const row = { car_id: carId, start_year: start, end_year: end, label: label.trim() || null };
-    const { error } = range
-      ? await supabase.from("car_year_ranges").update(row).eq("id", range.id)
-      : await supabase.from("car_year_ranges").insert(row);
+    const summary = `${range ? "تعديل" : "إضافة"} سنوات ${start} - ${end}`;
+    try {
+      if (range) await loggedUpdate("car_year_ranges", ["id"], { id: range.id }, row, { entity: "year_range", summary });
+      else await loggedInsert("car_year_ranges", ["id"], [row], { entity: "year_range", summary });
+    } catch (e) { setBusy(false); return void toast.error((e as Error).message); }
     setBusy(false);
-    if (error) return void toast.error(error.message);
     await qc.invalidateQueries({ queryKey: ["year_ranges"] });
     toast.success("تم الحفظ");
     onClose();

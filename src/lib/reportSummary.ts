@@ -6,10 +6,19 @@ export const shopDate = (d: Date | string) => new Intl.DateTimeFormat("en-CA", {
 
 export type ExpenseLite = { amount: number | string; expense_date: string };
 export type PartLite = { id: string; part_name: string; stock_quantity: number; min_stock_alert: number };
-export type Period = { kind: "daily"; date: string } | { kind: "monthly"; year: number; month: number };
+export type Period = { kind: "daily"; date: string } | { kind: "monthly"; year: number; month: number } | { kind: "range"; from: string; to: string };
 
 const inPeriod = (day: string, p: Period) =>
-  p.kind === "daily" ? day === p.date : day.slice(0, 7) === `${p.year}-${String(p.month).padStart(2, "0")}`;
+  p.kind === "daily" ? day === p.date
+  : p.kind === "range" ? day >= p.from && day <= p.to
+  : day.slice(0, 7) === `${p.year}-${String(p.month).padStart(2, "0")}`;
+
+/** The 7 shop-days ending today. */
+export function lastWeek(now = new Date()): Period {
+  const to = shopDate(now);
+  const from = shopDate(new Date(now.getTime() - 6 * 86400000));
+  return { kind: "range", from, to };
+}
 
 export function periodSummary(sales: SaleRow[], expenses: ExpenseLite[], parts: PartLite[], p: Period) {
   const s = sales.filter((x) => inPeriod(shopDate(x.sale_date), p));
@@ -32,10 +41,10 @@ export function periodSummary(sales: SaleRow[], expenses: ExpenseLite[], parts: 
 export type Summary = ReturnType<typeof periodSummary>;
 
 const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
-export const periodTitle = (p: Period) => (p.kind === "daily" ? p.date : `${MONTHS[p.month - 1]} ${p.year}`);
+export const periodTitle = (p: Period) => (p.kind === "daily" ? p.date : p.kind === "range" ? `${p.from} ← ${p.to}` : `${MONTHS[p.month - 1]} ${p.year}`);
 
 export function buildTelegramText(r: Summary, p: Period) {
-  const head = p.kind === "daily" ? "📊 التقرير اليومي - asmar Rover & Jaguar Parts" : "📅 التقرير الشهري - asmar Rover & Jaguar Parts";
+  const head = p.kind === "daily" ? "📊 التقرير اليومي - asmar Rover & Jaguar Parts" : p.kind === "range" ? "🗓 التقرير الأسبوعي - asmar Rover & Jaguar Parts" : "📅 التقرير الشهري - asmar Rover & Jaguar Parts";
   const lines = [
     `<b>${head}</b>`, `🗓 ${periodTitle(p)}`, "",
     `💰 إجمالي المبيعات: <b>${fmt(r.revenue)}</b>`,

@@ -1,71 +1,60 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Minus, Plus, ShoppingCart, Zap } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
 import { saleProfit, fmt } from "@/lib/finance";
+import { cart } from "@/lib/cart";
 import type { Part } from "@/lib/data";
 
-export function SellDialog({ part, carId, onClose }: { part: Part | null; carId: string; onClose: () => void }) {
-  const qc = useQueryClient();
+/** Step 1 of a sale: how many and at what price. Then sell now or keep adding to the invoice. */
+export function SellDialog({ part, carId, onClose }: { part: Part | null; carId: string | null; onClose: () => void }) {
   const [qty, setQty] = useState(1);
   const [price, setPrice] = useState("");
-  const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ profit: number; left: number } | null>(null);
   if (!part) return null;
   const p = Number(price) || 0;
   const profit = saleProfit(p, part.wholesale_price, qty);
   const invalid = qty < 1 || qty > part.stock_quantity || p <= 0;
 
-  const submit = async () => {
-    setBusy(true);
-    const { data, error } = await supabase.rpc("record_sale", { p_part_id: part.id, p_car_id: carId, p_qty: qty, p_price: p, ...(notes ? { p_notes: notes } : {}) });
-    setBusy(false);
-    if (error) return void toast.error(error.message);
-    await qc.invalidateQueries();
-    const left = part.stock_quantity - qty;
-    setDone({ profit: Number(data?.total_profit ?? profit), left });
-    toast.success("تم تسجيل البيع");
+  const add = (openCheckout: boolean) => {
+    cart.add({ part_id: part.id, car_id: carId, part_name: part.part_name, part_number: part.part_number, quantity: qty, unit_price: p, wholesale_price: part.wholesale_price, stock: part.stock_quantity });
+    onClose();
+    if (openCheckout) cart.setOpen(true);
+    else toast.success(`أُضيفت ${part.part_name} للفاتورة`);
   };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent dir="rtl">
-        <DialogHeader><DialogTitle>تسجيل بيع: {part.part_name}</DialogTitle></DialogHeader>
-        {done ? (
-          <div className="space-y-3 text-center">
-            <p className="text-muted-foreground">ربح هذه البيعة</p>
-            <p className={`text-4xl font-bold ${done.profit >= 0 ? "text-success" : "text-destructive"}`}>{fmt(done.profit)}</p>
-            <p className={done.left <= part.min_stock_alert ? "font-bold text-destructive" : "text-muted-foreground"}>
-              الكمية المتبقية في المستودع: {done.left} {done.left === 0 ? "— نفدت القطعة!" : done.left <= part.min_stock_alert ? "— أوشكت على النفاد" : ""}
-            </p>
-            <Button className="w-full" onClick={onClose}>تم</Button>
+      <DialogContent dir="rtl" className="sm:max-w-lg">
+        <DialogHeader><DialogTitle className="text-2xl font-black">بيع: {part.part_name}</DialogTitle></DialogHeader>
+        <div className="grid gap-5">
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <div className="rounded-2xl bg-muted p-3"><p className="font-bold text-muted-foreground">سعر الجملة</p><p className="num text-3xl">{fmt(part.wholesale_price)}</p></div>
+            <div className="rounded-2xl bg-muted p-3"><p className="font-bold text-muted-foreground">المتوفر</p><p className={`num text-3xl ${part.stock_quantity <= part.min_stock_alert ? "text-destructive" : "text-primary"}`}>{part.stock_quantity}</p></div>
           </div>
-        ) : (
-          <>
-            <div className="grid gap-4">
-              <div className="flex justify-between rounded-lg bg-muted p-3 text-sm">
-                <span>سعر الجملة: <b>{fmt(part.wholesale_price)}</b></span>
-                <span>المتوفر: <b>{part.stock_quantity}</b></span>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label>الكمية</Label><Input type="number" min={1} max={part.stock_quantity} value={qty} onChange={(e) => setQty(Number(e.target.value))} /></div>
-                <div><Label>سعر المبيع للحبة ($)</Label><Input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} autoFocus /></div>
-              </div>
-              <div><Label>ملاحظات</Label><Input value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
-              <div className="rounded-lg border-2 border-dashed p-4 text-center">
-                <p className="text-sm text-muted-foreground">الربح المتوقع = ({fmt(p)} − {fmt(part.wholesale_price)}) × {qty}</p>
-                <p className={`text-3xl font-bold ${profit >= 0 ? "text-success" : "text-destructive"}`}>{fmt(profit)}</p>
-              </div>
-              {qty > part.stock_quantity && <p className="text-sm text-destructive">الكمية أكبر من المتوفر</p>}
+          <div>
+            <Label>الكمية</Label>
+            <div className="flex items-center justify-center gap-4">
+              <Button size="icon" variant="outline" className="h-16 w-16 rounded-2xl" onClick={() => setQty(Math.max(1, qty - 1))}><Minus className="!size-7" /></Button>
+              <span className="num w-20 text-center text-6xl">{qty}</span>
+              <Button size="icon" variant="outline" className="h-16 w-16 rounded-2xl" disabled={qty >= part.stock_quantity} onClick={() => setQty(qty + 1)}><Plus className="!size-7" /></Button>
             </div>
-            <DialogFooter><Button disabled={invalid || busy} onClick={submit} className="w-full">تأكيد البيع</Button></DialogFooter>
-          </>
-        )}
+          </div>
+          <div>
+            <Label>سعر البيع للحبة ($)</Label>
+            <Input type="number" inputMode="decimal" className="h-16 text-center text-3xl font-black" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus placeholder="0" />
+          </div>
+          <div className={`rounded-2xl border-2 border-dashed p-3 text-center ${profit >= 0 ? "border-success" : "border-destructive"}`}>
+            <p className="font-bold text-muted-foreground">الربح</p>
+            <p className={`num text-4xl ${profit >= 0 ? "text-success" : "text-destructive"}`}>{fmt(profit)}</p>
+          </div>
+          <div className="grid gap-2">
+            <Button size="lg" className="h-16 text-xl" disabled={invalid} onClick={() => add(true)}><Zap />بيع الآن</Button>
+            <Button size="lg" variant="outline" disabled={invalid} onClick={() => add(false)}><ShoppingCart />أضف للفاتورة وكمّل</Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
